@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Follow Your Dreams</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><p class="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div>
+    <button id="logout" class="secondary" hidden>Sign out</button>
+  </header>
+  <main>
+    <p id="message" role="alert" hidden></p>
+    <section id="login" hidden>
+      <div class="intro"><h2>Welcome back</h2><p>Sign in to turn your dreams into a plan.</p></div>
+      <form id="login-form" class="panel narrow">
+        <label>Username <input name="username" autocomplete="username" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Sign in</button>
+      </form>
+    </section>
+    <section id="workspace" hidden>
+      <nav id="breadcrumbs" aria-label="Hierarchy"></nav>
+      <div class="section-heading">
+        <div><p class="eyebrow" id="section-label"></p><h2 id="section-title"></h2><p id="section-description"></p></div>
+        <button id="add-item">Add dream</button>
+      </div>
+      <div id="summary" class="summary"></div>
+      <div id="items" class="cards"></div>
+    </section>
+  </main>
+  <dialog id="editor">
+    <div class="dialog-heading"><h2 id="editor-title"></h2><button id="close-editor" class="secondary" aria-label="Close">Close</button></div>
+    <p id="editor-message" role="alert" hidden></p>
+    <form id="item-form">
+      <label>Title <input name="title" maxlength="200" required></label>
+      <label>Description <textarea name="description" maxlength="5000" rows="3"></textarea></label>
+      <div class="form-row">
+        <label>Due date <input name="dueDate" type="date"></label>
+        <label>Priority <select name="priority"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+      </div>
+      <label id="completed-label" class="check" hidden><input name="completed" type="checkbox"> Completed</label>
+      <button type="submit">Save details</button>
+    </form>
+    <section id="dependency-section" hidden>
+      <h3>Prerequisites</h3>
+      <p>Choose items that must be done before this item can be done. Changes are saved separately.</p>
+      <form id="dependency-form">
+        <div id="dependencies"></div>
+        <button type="submit" class="secondary">Save prerequisites</button>
+      </form>
+    </section>
+    <button id="delete-item" class="danger" hidden>Delete item</button>
+  </dialog>
+</body>
+</html>
