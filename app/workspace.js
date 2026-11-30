@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { getPasswordErrors } from '../lib/password.js';
 import AccountControls from './account-controls.js';
 
@@ -284,6 +285,7 @@ export default function Workspace() {
                 <input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} />
                 Show password
               </label>
+              {!isSigningUp && <Link href="/auth/forgot-password">Forgot password?</Link>}
               <button>{isSigningUp ? 'Create account' : 'Sign in'}</button>
               <button type="button" className="secondary" onClick={() => {
                 setIsSigningUp(!isSigningUp);

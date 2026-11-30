@@ -15,8 +15,8 @@ Requires Node.js 22.13 or newer.
    following settings to the existing file without replacing its contents:
    - `NEXT_PUBLIC_SUPABASE_URL` to the project URL.
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project's publishable key.
-4. In Supabase Auth URL configuration, allow `http://localhost:3000/auth/confirm`
-   and `http://localhost:3000/auth/callback`.
+4. In Supabase Auth URL configuration, allow `http://localhost:3000/auth/confirm`,
+   `http://localhost:3000/auth/callback` and `http://localhost:3000/auth/reset-password`.
 5. Install dependencies and start the app:
 
    ```sh
@@ -46,6 +46,12 @@ Signed-in users can view their email address, verification status and date
 joined under **Account → Account info**. They can also change their password
 there by entering the current password and confirming the new one; the same
 password requirements as registration apply.
+
+Users who cannot sign in can request a password reset from the sign-in page.
+The default Supabase recovery email links through Supabase before returning to
+the app. Email security scanners can consume these single-use links; request a
+new one if needed. The default SMTP service only sends to project-team email
+addresses. Configure custom SMTP before offering recovery to other users.
 
 ## Account deletion
 
@@ -78,8 +84,9 @@ Import this repository in Vercel and set
 project's environment variables. Add `SUPABASE_SERVICE_ROLE_KEY` as a
 server-only environment variable to enable account deletion. Deploy; Vercel detects and builds the Next.js
 app without a custom `vercel.json`. Set the Supabase Auth Site URL to the
-production site and add its `/auth/confirm` and `/auth/callback` URLs to the
-allowed redirect URLs. Keep `/auth/callback` for previously sent links.
+production site and add its `/auth/confirm`, `/auth/callback` and
+`/auth/reset-password` URLs to the allowed redirect URLs. Keep `/auth/callback`
+for previously sent links.
 
 The Supabase migration must be applied before the app can read or write data.
 The existing local `.env` is not overwritten by this migration; it may still
