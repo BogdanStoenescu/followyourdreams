@@ -96,6 +96,8 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 
 - The dashboard summarizes totals and completed items at each level. Select a
   dream to explore its hierarchy; add dreams directly from the dashboard.
+- The separate **Tree view** shows all dreams as connected diagrams. Select a
+  box with children to collapse or expand its branch; scroll to explore wide trees.
 - Each dream contains objectives, each objective contains goals, and each goal
   contains actions. Deleting an item deletes its descendants.
 - Only actions are checked off directly. Progress is the average of immediate

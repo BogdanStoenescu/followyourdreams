@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { getPasswordErrors } from '../lib/password.js';
 import AccountControls from './account-controls.js';
 import Dashboard from './dashboard.js';
+import TreeDashboard from './tree-dashboard.js';
 
 const levels = ['dream', 'objective', 'goal', 'action'];
 const plural = { dream: 'Dreams', objective: 'Objectives', goal: 'Goals', action: 'Actions' };
@@ -26,7 +27,7 @@ async function request(path, options = {}) {
   return result;
 }
 
-export default function Workspace({ initialDreamId = null }) {
+export default function Workspace({ initialDreamId = null, treeView = false }) {
   const router = useRouter();
   const [items, setItems] = useState([]);
   const [currentId, setCurrentId] = useState(initialDreamId);
@@ -252,7 +253,15 @@ export default function Workspace({ initialDreamId = null }) {
     <>
       <header>
         <div><p className="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div>
-        {authState === 'signed-in' && <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />}
+        {authState === 'signed-in' && (
+          <div className="workspace-header-actions">
+            <nav className="workspace-navigation" aria-label="Dashboard views">
+              <Link href="/" aria-current={!treeView && !initialDreamId ? 'page' : undefined}>Overview</Link>
+              <Link href="/tree" aria-current={treeView ? 'page' : undefined}>Tree view</Link>
+            </nav>
+            <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />
+          </div>
+        )}
       </header>
       <main>
         {message && <p className="alert" role="alert">{message}</p>}
@@ -310,6 +319,8 @@ export default function Workspace({ initialDreamId = null }) {
               </button>
             </form>
           </section>
+        ) : treeView ? (
+          <TreeDashboard items={items} />
         ) : !initialDreamId ? (
           <Dashboard items={items} onAddDream={() => openEditor()} />
         ) : !activeParent ? (
