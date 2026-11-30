@@ -8,10 +8,15 @@ function TreeNode({ item, childrenByParent, expandedIds, onToggle }) {
   const expanded = expandedIds.has(item.id);
   const content = (
     <>
-      <span className="tree-node-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status}`}>{item.status}</span></span>
-      <strong className="tree-node-title">{item.title}</strong>
-      <span className="tree-node-progress">{Math.round(item.progress)}% complete</span>
-      {children.length > 0 && <span className="tree-node-toggle" aria-hidden="true">{expanded ? '−' : '+'}</span>}
+      <span className="tree-node-toggle" aria-hidden="true">{children.length > 0 ? (expanded ? '−' : '+') : ''}</span>
+      <span className="tree-node-details">
+        <strong className="tree-node-title">{item.title}</strong>
+        <span className="tree-node-meta">
+          <span className="eyebrow">{item.type}</span>
+          <span className={`badge ${item.status}`}>{item.status}</span>
+          <span>{Math.round(item.progress)}% complete</span>
+        </span>
+      </span>
     </>
   );
 
@@ -57,10 +62,10 @@ export default function TreeDashboard({ items }) {
       <div className="dashboard-intro">
         <p className="eyebrow">Tree view</p>
         <h2>Your dreams, connected</h2>
-        <p>See how your dreams connect to objectives, goals and actions. Select a box to collapse or expand its branch, or open an item to see its details.</p>
+        <p>Explore your dreams, objectives, goals and actions. Select an item to expand or collapse its branch, or open it to see its details.</p>
       </div>
       {dreams.length ? (
-        <div className="tree-scroll" role="region" aria-label="Dream hierarchy diagram" tabIndex={0}>
+        <div className="tree-list" role="region" aria-label="Dream hierarchy">
           <ul className="tree-roots">
             {dreams.map(dream => <TreeNode key={dream.id} item={dream} childrenByParent={childrenByParent} expandedIds={expandedIds} onToggle={toggle} />)}
           </ul>
