@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getApiErrorDetails, isMissingAuthSession } from '../lib/api-errors.js';
+import { getPasswordErrors } from '../lib/password.js';
 
 test('reports an uninitialized Supabase schema without hiding the next step', () => {
   assert.deepEqual(getApiErrorDetails({ code: 'PGRST205' }), {
@@ -12,4 +13,13 @@ test('reports an uninitialized Supabase schema without hiding the next step', ()
 test('treats a missing auth session as signed out, not as a server failure', () => {
   assert.equal(isMissingAuthSession({ name: 'AuthSessionMissingError' }), true);
   assert.equal(isMissingAuthSession({ name: 'AuthRetryableFetchError' }), false);
+});
+
+test('requires a signup password with eight characters, a letter, a number and a special character', () => {
+  assert.deepEqual(getPasswordErrors('abc12!'), ['Use at least 8 characters.']);
+  assert.deepEqual(getPasswordErrors('abcdefgh'), ['Include at least one number.', 'Include at least one special character.']);
+  assert.deepEqual(getPasswordErrors('1234567!'), ['Include at least one letter.']);
+  assert.deepEqual(getPasswordErrors('abc123  '), ['Include at least one special character.']);
+  assert.deepEqual(getPasswordErrors('abc1234!'), []);
+  assert.deepEqual(getPasswordErrors('éclair2!'), []);
 });

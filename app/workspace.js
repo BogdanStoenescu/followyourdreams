@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { getPasswordErrors } from '../lib/password.js';
 
 const levels = ['dream', 'objective', 'goal', 'action'];
 const plural = { dream: 'Dreams', objective: 'Objectives', goal: 'Goals', action: 'Actions' };
@@ -27,6 +28,9 @@ export default function Workspace() {
   const [editingId, setEditingId] = useState(null);
   const [authState, setAuthState] = useState('loading');
   const [isSigningUp, setIsSigningUp] = useState(false);
+  const [signupPassword, setSignupPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSubmitted, setPasswordSubmitted] = useState(false);
   const [message, setMessage] = useState('');
   const [editorMessage, setEditorMessage] = useState('');
   const [form, setForm] = useState({ title: '', description: '', dueDate: '', priority: 'medium', completed: false });
@@ -80,12 +84,27 @@ export default function Workspace() {
     setMessage('');
     const data = new FormData(event.currentTarget);
     const formElement = event.currentTarget;
+    const password = data.get('password');
+    const confirmation = data.get('confirmPassword');
+    if (isSigningUp) {
+      setSignupPassword(password);
+      setConfirmPassword(confirmation);
+      setPasswordSubmitted(true);
+      if (getPasswordErrors(password).length || password !== confirmation) return;
+    }
     try {
       const authResult = await request(`/api/auth/${isSigningUp ? 'signup' : 'login'}`, {
         method: 'POST',
-        body: JSON.stringify({ email: data.get('email'), password: data.get('password') })
+        body: JSON.stringify({
+          email: data.get('email'),
+          password,
+          ...(isSigningUp ? { confirmPassword: confirmation } : {})
+        })
       });
       formElement.reset();
+      setSignupPassword('');
+      setConfirmPassword('');
+      setPasswordSubmitted(false);
       await refresh();
       if (isSigningUp && authResult.needsConfirmation) {
         setMessage('Check your email to confirm your address.');
@@ -213,9 +232,44 @@ export default function Workspace() {
             <div className="intro"><h2>{isSigningUp ? 'Create your account' : 'Welcome back'}</h2><p>{isSigningUp ? 'Sign up to start turning your dreams into a plan.' : 'Sign in to turn your dreams into a plan.'}</p></div>
             <form className="panel narrow" onSubmit={signIn}>
               <label>Email <input name="email" type="email" autoComplete="email" required /></label>
-              <label>Password <input name="password" type="password" autoComplete={isSigningUp ? 'new-password' : 'current-password'} required /></label>
+              <label>
+                Password
+                <input key={isSigningUp ? 'signup' : 'login'} name="password" type="password"
+                  autoComplete={isSigningUp ? 'new-password' : 'current-password'} required
+                  onChange={event => { if (isSigningUp) setSignupPassword(event.target.value); }}
+                  aria-describedby={isSigningUp ? 'password-requirements' : undefined}
+                  aria-invalid={isSigningUp && (passwordSubmitted || !!signupPassword) && getPasswordErrors(signupPassword).length > 0} />
+              </label>
+              {isSigningUp && (
+                <>
+                  <div id="password-requirements" aria-live="polite">
+                    {getPasswordErrors(signupPassword).length ? (
+                      <ul className="password-requirements">
+                        {getPasswordErrors(signupPassword).map(error => <li key={error}>{error}</li>)}
+                      </ul>
+                    ) : <p className="password-valid">Password meets the requirements.</p>}
+                  </div>
+                  <label>
+                    Repeat password
+                    <input name="confirmPassword" type="password" autoComplete="new-password" required
+                      onChange={event => setConfirmPassword(event.target.value)}
+                      aria-describedby="password-confirmation"
+                      aria-invalid={(passwordSubmitted || !!confirmPassword) && signupPassword !== confirmPassword} />
+                  </label>
+                  <div id="password-confirmation" aria-live="polite">
+                    {(passwordSubmitted || confirmPassword) && signupPassword !== confirmPassword &&
+                      <p className="alert password-feedback">Passwords do not match.</p>}
+                  </div>
+                </>
+              )}
               <button>{isSigningUp ? 'Create account' : 'Sign in'}</button>
-              <button type="button" className="secondary" onClick={() => { setIsSigningUp(!isSigningUp); setMessage(''); }}>
+              <button type="button" className="secondary" onClick={() => {
+                setIsSigningUp(!isSigningUp);
+                setSignupPassword('');
+                setConfirmPassword('');
+                setPasswordSubmitted(false);
+                setMessage('');
+              }}>
                 {isSigningUp ? 'I already have an account' : 'Create an account'}
               </button>
             </form>

@@ -26,6 +26,9 @@ Requires Node.js 22.13 or newer.
 
 Open http://localhost:3000 and create an account. If email confirmation is
 enabled in Supabase Auth, confirm the address before signing in.
+New passwords must be at least 8 characters and contain a letter, a number,
+and a special character. The password must be repeated when registering;
+existing users can continue signing in with their current passwords.
 Set the Supabase **Confirm signup** email template link to
 `{{ .RedirectTo }}?token_hash={{ .TokenHash }}`. The app asks the user to
 confirm on its own domain before redeeming the one-time link, preventing

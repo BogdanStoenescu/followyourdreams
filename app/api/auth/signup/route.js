@@ -1,5 +1,6 @@
 import { apiError, jsonResponse, readJson, requireSameOrigin, HttpError } from '../../../../lib/api.js';
 import { createSupabaseServerClient } from '../../../../lib/supabase/server.js';
+import { getPasswordErrors } from '../../../../lib/password.js';
 
 export async function POST(request) {
   try {
@@ -7,9 +8,13 @@ export async function POST(request) {
     const input = await readJson(request);
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
         typeof input.email !== 'string' || typeof input.password !== 'string' ||
-        Object.keys(input).some(key => !['email', 'password'].includes(key))) {
-      throw new HttpError('Email and password are required');
+        typeof input.confirmPassword !== 'string' ||
+        Object.keys(input).some(key => !['email', 'password', 'confirmPassword'].includes(key))) {
+      throw new HttpError('Email, password and password confirmation are required');
     }
+    const passwordErrors = getPasswordErrors(input.password);
+    if (passwordErrors.length) throw new HttpError(passwordErrors.join(' '));
+    if (input.password !== input.confirmPassword) throw new HttpError('Passwords do not match.');
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signUp({
       email: input.email,
