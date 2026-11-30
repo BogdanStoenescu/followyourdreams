@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getPasswordErrors } from '../lib/password.js';
+import AccountControls from './account-controls.js';
 
 const levels = ['dream', 'objective', 'goal', 'action'];
 const plural = { dream: 'Dreams', objective: 'Objectives', goal: 'Goals', action: 'Actions' };
@@ -35,6 +36,7 @@ export default function Workspace() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordSubmitted, setPasswordSubmitted] = useState(false);
   const [message, setMessage] = useState('');
+  const [accountNotice, setAccountNotice] = useState('');
   const [editorMessage, setEditorMessage] = useState('');
   const [form, setForm] = useState({ title: '', description: '', dueDate: '', priority: 'medium', completed: false });
   const [dependencyIds, setDependencyIds] = useState([]);
@@ -85,6 +87,7 @@ export default function Workspace() {
   async function signIn(event) {
     event.preventDefault();
     setMessage('');
+    setAccountNotice('');
     const data = new FormData(event.currentTarget);
     const formElement = event.currentTarget;
     const password = data.get('password');
@@ -128,6 +131,15 @@ export default function Workspace() {
     } catch (error) {
       setMessage(error.message);
     }
+  }
+
+  function accountDeleted(warning) {
+    setItems([]);
+    setCurrentId(null);
+    setIsSigningUp(false);
+    setMessage('');
+    setAccountNotice(warning || 'Your account has been deleted.');
+    setAuthState('signed-out');
   }
 
   function openEditor(item = null) {
@@ -214,7 +226,7 @@ export default function Workspace() {
       <>
         <header>
           <div><p className="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div>
-          <button className="secondary" onClick={signOut}>Sign out</button>
+          <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />
         </header>
         <main>
           <p className="alert" role="alert">{message}</p>
@@ -228,10 +240,11 @@ export default function Workspace() {
     <>
       <header>
         <div><p className="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div>
-        {authState === 'signed-in' && <button className="secondary" onClick={signOut}>Sign out</button>}
+        {authState === 'signed-in' && <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />}
       </header>
       <main>
         {message && <p className="alert" role="alert">{message}</p>}
+        {accountNotice && <p role="status">{accountNotice}</p>}
         {authState === 'signed-out' ? (
           <section>
             <div className="intro"><h2>{isSigningUp ? 'Create your account' : 'Welcome back'}</h2><p>{isSigningUp ? 'Sign up to start turning your dreams into a plan.' : 'Sign in to turn your dreams into a plan.'}</p></div>

@@ -42,6 +42,13 @@ instead of the workspace.
 Run the unit tests with `npm test` and create a production build with
 `npm run build`.
 
+## Account deletion
+
+Set `SUPABASE_SERVICE_ROLE_KEY` to a Supabase secret key in the server
+environment to enable account deletion. Keep this key private and never use a
+`NEXT_PUBLIC_` prefix. A signed-in user can delete their account after entering
+their password and confirming the permanent deletion of their workspace data.
+
 ## Import existing SQLite data
 
 The original SQLite database is not changed or deleted. To import its items and
@@ -56,14 +63,15 @@ dependencies into the account that will own them:
 3. Run `npm run import:sqlite`.
 
 The import preserves item IDs, dates, and dependencies and can be rerun. Keep
-the service-role key private; never add it to a `NEXT_PUBLIC_` variable or
-Vercel's app environment. Remove it from `.env` after the import.
+the service-role key private and never add it to a `NEXT_PUBLIC_` variable.
+Remove it from `.env` after the import unless it is needed for account deletion.
 
 ## Deploy to Vercel
 
 Import this repository in Vercel and set
 `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
-project's environment variables. Deploy; Vercel detects and builds the Next.js
+project's environment variables. Add `SUPABASE_SERVICE_ROLE_KEY` as a
+server-only environment variable to enable account deletion. Deploy; Vercel detects and builds the Next.js
 app without a custom `vercel.json`. Set the Supabase Auth Site URL to the
 production site and add its `/auth/confirm` and `/auth/callback` URLs to the
 allowed redirect URLs. Keep `/auth/callback` for previously sent links.

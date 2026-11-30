@@ -13,6 +13,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 button.secondary { color: #244b42; background: #e8f1ed; }
 button.secondary:hover { background: #d7e9e1; }
 button.danger { background: #a53131; margin-top: 1.5rem; }
+.account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.account-actions button.danger { margin-top: 0; }
 button.breadcrumb { padding: .3rem .6rem .3rem 0; color: #236a59; background: none; }
 button.breadcrumb:not(:last-child)::after { content: ' /'; color: #9aaba5; }
 .breadcrumbs { display: flex; flex-wrap: wrap; }
