@@ -27,10 +27,10 @@ async function request(path, options = {}) {
   return result;
 }
 
-export default function Workspace({ initialDreamId = null, treeView = false }) {
+export default function Workspace({ initialDreamId = null, initialItemId = null, treeView = false }) {
   const router = useRouter();
   const [items, setItems] = useState([]);
-  const [currentId, setCurrentId] = useState(initialDreamId);
+  const [currentId, setCurrentId] = useState(initialItemId ?? initialDreamId);
   const [editingId, setEditingId] = useState(null);
   const [authState, setAuthState] = useState('loading');
   const [isSigningUp, setIsSigningUp] = useState(false);
@@ -118,7 +118,7 @@ export default function Workspace({ initialDreamId = null, treeView = false }) {
         router.push('/auth/check-email');
         return;
       }
-      if (initialDreamId) {
+      if (initialDreamId || initialItemId) {
         router.push('/');
         return;
       }
@@ -134,7 +134,7 @@ export default function Workspace({ initialDreamId = null, treeView = false }) {
       setCurrentId(null);
       setAuthState('signed-out');
       setItems([]);
-      if (initialDreamId) router.push('/');
+      if (initialDreamId || initialItemId) router.push('/');
     } catch (error) {
       setMessage(error.message);
     }
@@ -207,6 +207,11 @@ export default function Workspace({ initialDreamId = null, treeView = false }) {
       await request(`/api/items/${editingId}`, { method: 'DELETE' });
       if (currentId === editingId) {
         const parentId = items.find(item => item.id === editingId)?.parentId ?? null;
+        if (initialItemId) {
+          dialog.current?.close();
+          router.push(parentId ? `/items/${encodeURIComponent(parentId)}` : '/');
+          return;
+        }
         if (!parentId && initialDreamId) {
           dialog.current?.close();
           router.push('/');
@@ -256,7 +261,7 @@ export default function Workspace({ initialDreamId = null, treeView = false }) {
         {authState === 'signed-in' && (
           <div className="workspace-header-actions">
             <nav className="workspace-navigation" aria-label="Dashboard views">
-              <Link href="/" aria-current={!treeView && !initialDreamId ? 'page' : undefined}>Overview</Link>
+              <Link href="/" aria-current={!treeView && !initialDreamId && !initialItemId ? 'page' : undefined}>Overview</Link>
               <Link href="/tree" aria-current={treeView ? 'page' : undefined}>Tree view</Link>
             </nav>
             <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />
@@ -321,12 +326,12 @@ export default function Workspace({ initialDreamId = null, treeView = false }) {
           </section>
         ) : treeView ? (
           <TreeDashboard items={items} />
-        ) : !initialDreamId ? (
+        ) : !initialDreamId && !initialItemId ? (
           <Dashboard items={items} onAddDream={() => openEditor()} />
         ) : !activeParent ? (
           <section>
-            <h2>Dream not found</h2>
-            <p>This dream may have been deleted or is not available in your account.</p>
+            <h2>{initialItemId ? 'Item not found' : 'Dream not found'}</h2>
+            <p>This {initialItemId ? 'item' : 'dream'} may have been deleted or is not available in your account.</p>
             <Link href="/">Back to dashboard</Link>
           </section>
         ) : (
