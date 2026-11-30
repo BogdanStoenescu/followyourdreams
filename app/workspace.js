@@ -1,0 +1,304 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+const levels = ['dream', 'objective', 'goal', 'action'];
+const plural = { dream: 'Dreams', objective: 'Objectives', goal: 'Goals', action: 'Actions' };
+
+async function request(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: options.body
+      ? { 'Content-Type': 'application/json', ...options.headers }
+      : options.headers
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    const error = new Error(result.error || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
+
+export default function Workspace() {
+  const [items, setItems] = useState([]);
+  const [currentId, setCurrentId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [authState, setAuthState] = useState('loading');
+  const [isSigningUp, setIsSigningUp] = useState(false);
+  const [message, setMessage] = useState('');
+  const [editorMessage, setEditorMessage] = useState('');
+  const [form, setForm] = useState({ title: '', description: '', dueDate: '', priority: 'medium', completed: false });
+  const [dependencyIds, setDependencyIds] = useState([]);
+  const dialog = useRef(null);
+
+  async function refresh() {
+    try {
+      const result = await request('/api/items');
+      setItems(result);
+      setAuthState('signed-in');
+      setMessage('');
+    } catch (error) {
+      if (error.status === 401) {
+        setAuthState('signed-out');
+        setItems([]);
+      } else {
+        setAuthState('database-pending');
+        setMessage(error.message);
+      }
+    }
+  }
+
+  useEffect(() => {
+    async function initialize() {
+      try {
+        const session = await request('/api/auth/session');
+        if (session.signedIn) {
+          setAuthState('signed-in');
+          await refresh();
+        } else {
+          setAuthState('signed-out');
+        }
+      } catch (error) {
+        setAuthState('error');
+        setMessage(error.message);
+      }
+    }
+    initialize();
+  }, []);
+
+  const activeParent = items.find(item => item.id === currentId) ?? null;
+  const childType = activeParent ? levels[levels.indexOf(activeParent.type) + 1] : 'dream';
+  const chain = [];
+  for (let item = activeParent; item; item = items.find(candidate => candidate.id === item.parentId)) {
+    chain.unshift(item);
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    setMessage('');
+    const data = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    try {
+      const authResult = await request(`/api/auth/${isSigningUp ? 'signup' : 'login'}`, {
+        method: 'POST',
+        body: JSON.stringify({ email: data.get('email'), password: data.get('password') })
+      });
+      formElement.reset();
+      await refresh();
+      if (isSigningUp && authResult.needsConfirmation) {
+        setMessage('Account created. Check your email to confirm your address, then sign in.');
+      }
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
+
+  async function signOut() {
+    try {
+      await request('/api/auth/logout', { method: 'POST' });
+      setCurrentId(null);
+      setAuthState('signed-out');
+      setItems([]);
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
+
+  function openEditor(item = null) {
+    setEditingId(item?.id ?? null);
+    setEditorMessage('');
+    setForm({
+      title: item?.title ?? '',
+      description: item?.description ?? '',
+      dueDate: item?.dueDate ?? '',
+      priority: item?.priority ?? 'medium',
+      completed: item?.completed ?? false
+    });
+    setDependencyIds(item?.dependencies ?? []);
+    dialog.current?.showModal();
+  }
+
+  async function saveItem(event) {
+    event.preventDefault();
+    setEditorMessage('');
+    const data = { ...form };
+    if (!editingId) {
+      data.type = childType;
+      data.parentId = activeParent?.id ?? null;
+      delete data.completed;
+    } else if (items.find(item => item.id === editingId)?.type !== 'action') {
+      delete data.completed;
+    }
+    try {
+      await request(editingId ? `/api/items/${editingId}` : '/api/items', {
+        method: editingId ? 'PATCH' : 'POST',
+        body: JSON.stringify(data)
+      });
+      dialog.current?.close();
+      await refresh();
+    } catch (error) {
+      setEditorMessage(error.message);
+    }
+  }
+
+  async function saveDependencies(event) {
+    event.preventDefault();
+    setEditorMessage('');
+    try {
+      await request(`/api/items/${editingId}/dependencies`, {
+        method: 'PUT',
+        body: JSON.stringify({ ids: dependencyIds })
+      });
+      dialog.current?.close();
+      await refresh();
+    } catch (error) {
+      setEditorMessage(error.message);
+    }
+  }
+
+  async function deleteItem() {
+    if (!window.confirm('Delete this item and all its descendants? This cannot be undone.')) return;
+    try {
+      await request(`/api/items/${editingId}`, { method: 'DELETE' });
+      if (currentId === editingId) {
+        setCurrentId(items.find(item => item.id === editingId)?.parentId ?? null);
+      }
+      dialog.current?.close();
+      await refresh();
+    } catch (error) {
+      setEditorMessage(error.message);
+    }
+  }
+
+  if (authState === 'loading') {
+    return <main><p>Loading your workspace…</p></main>;
+  }
+
+  if (authState === 'error') {
+    return (
+      <>
+        <header><div><p className="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div></header>
+        <main><p className="alert" role="alert">{message}</p></main>
+      </>
+    );
+  }
+
+  if (authState === 'database-pending') {
+    return (
+      <>
+        <header>
+          <div><p className="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div>
+          <button className="secondary" onClick={signOut}>Sign out</button>
+        </header>
+        <main>
+          <p className="alert" role="alert">{message}</p>
+          <button onClick={refresh}>Retry</button>
+        </main>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <header>
+        <div><p className="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div>
+        {authState === 'signed-in' && <button className="secondary" onClick={signOut}>Sign out</button>}
+      </header>
+      <main>
+        {message && <p className="alert" role="alert">{message}</p>}
+        {authState === 'signed-out' ? (
+          <section>
+            <div className="intro"><h2>{isSigningUp ? 'Create your account' : 'Welcome back'}</h2><p>{isSigningUp ? 'Sign up to start turning your dreams into a plan.' : 'Sign in to turn your dreams into a plan.'}</p></div>
+            <form className="panel narrow" onSubmit={signIn}>
+              <label>Email <input name="email" type="email" autoComplete="email" required /></label>
+              <label>Password <input name="password" type="password" autoComplete={isSigningUp ? 'new-password' : 'current-password'} required /></label>
+              <button>{isSigningUp ? 'Create account' : 'Sign in'}</button>
+              <button type="button" className="secondary" onClick={() => { setIsSigningUp(!isSigningUp); setMessage(''); }}>
+                {isSigningUp ? 'I already have an account' : 'Create an account'}
+              </button>
+            </form>
+          </section>
+        ) : (
+          <section>
+            <nav className="breadcrumbs" aria-label="Hierarchy">
+              <button className="breadcrumb" onClick={() => setCurrentId(null)}>Dashboard</button>
+              {chain.map(item => <button key={item.id} className="breadcrumb" onClick={() => setCurrentId(item.id)}>{item.title}</button>)}
+            </nav>
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">{activeParent ? activeParent.type : 'YOUR DASHBOARD'}</p>
+                <h2>{activeParent ? activeParent.title : 'Your dreams, in motion'}</h2>
+                <p>{activeParent ? activeParent.description || `Build your ${activeParent.type} one step at a time.` : 'Start with a dream, then break it down into objectives, goals and actions.'}</p>
+              </div>
+              {childType && <button onClick={() => openEditor()}>Add {childType}</button>}
+            </div>
+            {activeParent && (
+              <div className="summary">
+                <span className={`badge ${activeParent.status}`}>{activeParent.status}</span>
+                <span>{Math.round(activeParent.progress)}% complete</span>
+                <button className="secondary" onClick={() => openEditor(activeParent)}>Edit details</button>
+              </div>
+            )}
+            <div className="cards">
+              {items.filter(item => item.parentId === currentId).map(item => (
+                <article key={item.id} className="card">
+                  <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status}`}>{item.status}</span></div>
+                  <h3>{item.title}</h3>
+                  {item.description && <p className="description">{item.description}</p>}
+                  <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
+                  <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}` : ''}</p>
+                  <div className="card-actions">
+                    {item.type !== 'action' && <button onClick={() => setCurrentId(item.id)}>View {plural[levels[levels.indexOf(item.type) + 1]].toLowerCase()}</button>}
+                    <button className="secondary" onClick={() => openEditor(item)}>{item.type === 'action' ? 'Update action' : 'Edit'}</button>
+                  </div>
+                </article>
+              ))}
+              {!items.some(item => item.parentId === currentId) && childType &&
+                <p className="empty">No {plural[childType].toLowerCase()} yet. Add one to get started.</p>}
+            </div>
+          </section>
+        )}
+      </main>
+      <dialog ref={dialog}>
+        <div className="dialog-heading"><h2>{editingId ? 'Edit item' : `Add ${childType}`}</h2><button className="secondary" onClick={() => dialog.current?.close()}>Close</button></div>
+        {editorMessage && <p className="alert" role="alert">{editorMessage}</p>}
+        <form onSubmit={saveItem}>
+          <label>Title <input maxLength="200" required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
+          <label>Description <textarea maxLength="5000" rows="3" value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
+          <div className="form-row">
+            <label>Due date <input type="date" value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} /></label>
+            <label>Priority <select value={form.priority} onChange={event => setForm({ ...form, priority: event.target.value })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+          </div>
+          {editingId && items.find(item => item.id === editingId)?.type === 'action' &&
+            <label className="check"><input type="checkbox" checked={form.completed} onChange={event => setForm({ ...form, completed: event.target.checked })} /> Completed</label>}
+          <button>Save details</button>
+        </form>
+        {editingId && (
+          <section className="dependency-section">
+            <h3>Prerequisites</h3>
+            <p>Choose items that must be done before this item can be done. Changes are saved separately.</p>
+            <form onSubmit={saveDependencies}>
+              <div className="dependencies">
+                {items.filter(item => item.id !== editingId).map(item => (
+                  <label key={item.id} className="check">
+                    <input type="checkbox" checked={dependencyIds.includes(item.id)} onChange={event => {
+                      setDependencyIds(event.target.checked
+                        ? [...dependencyIds, item.id]
+                        : dependencyIds.filter(id => id !== item.id));
+                    }} />
+                    {item.title} ({item.type}, {item.status})
+                  </label>
+                ))}
+                {items.length < 2 && <p className="meta">No other items available.</p>}
+              </div>
+              <button type="submit" className="secondary">Save prerequisites</button>
+            </form>
+          </section>
+        )}
+        {editingId && <button className="danger" onClick={deleteItem}>Delete item</button>}
+      </dialog>
+    </>
+  );
+}

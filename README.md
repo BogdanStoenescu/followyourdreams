@@ -1,41 +1,71 @@
 # Follow Your Dreams
 
-A single-account web app for turning dreams into objectives, goals and actions.
+A Next.js app for turning dreams into objectives, goals and actions. Supabase
+provides email/password authentication and a PostgreSQL database protected by
+row-level security. The app can be deployed to Vercel.
 
-## Run locally
+## Local setup
 
-Requires Node.js 22.13 or newer. No packages need to be installed. Set your
-username and a long, unique password in `.env`. If the file doesn't exist,
-copy `.env.example` to `.env` first.
+Requires Node.js 22.13 or newer.
 
-```sh
-npm start
-```
+1. Create a Supabase project.
+2. In the Supabase SQL Editor, run
+   [`supabase/migrations/20261130150000_initial_schema.sql`](./supabase/migrations/20261130150000_initial_schema.sql).
+3. If `.env` does not exist, copy `.env.example` to `.env`. Otherwise, add the
+   following settings to the existing file without replacing its contents:
+   - `NEXT_PUBLIC_SUPABASE_URL` to the project URL.
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project's publishable key.
+4. In Supabase Auth URL configuration, allow `http://localhost:3000/auth/callback`.
+5. Install dependencies and start the app:
 
-Open http://localhost:3000 and sign in with those credentials. Data is stored in
-`data/app.sqlite`; sessions are kept in memory and expire after 12 hours or a
-server restart. Run tests with `npm test`.
+   ```sh
+   npm install
+   npm run dev
+   ```
 
-The `.env` file is ignored by Git. Environment variables already set in your
-shell take precedence over values in the file; you can also set credentials
-entirely through the shell without an `.env` file.
+Open http://localhost:3000 and create an account. If email confirmation is
+enabled in Supabase Auth, confirm the address before signing in.
 
-Optional environment variables: `PORT` (default `3000`), `HOST` (default
-`127.0.0.1`), `APP_ORIGIN` (default `http://localhost:PORT`), and
-`DATABASE_PATH` (default `data/app.sqlite`). `APP_ORIGIN` must match the browser
-URL exactly, including its scheme and port. The server checks the request host
-and mutation origin against it.
+Supabase email registration and login work independently of the app's tables.
+Until the migration is applied, a signed-in user sees a database setup notice
+instead of the workspace.
 
-The default setup is intended for local use. For remote use, provide HTTPS with
-a properly configured reverse proxy, set `APP_ORIGIN` to the external HTTPS
-origin, and preserve the original Host header. Treat environment credentials as
-secrets. Login throttling and sessions are process-local; this is not a
-multi-user or production-hardened authentication system.
+Run the unit tests with `npm test` and create a production build with
+`npm run build`.
 
-## How it works
+## Import existing SQLite data
+
+The original SQLite database is not changed or deleted. To import its items and
+dependencies into the account that will own them:
+
+1. Create/sign into that account in the app and copy its user ID from
+   **Supabase Dashboard → Authentication → Users**.
+2. Temporarily add these values to your local `.env`:
+   - `SUPABASE_SERVICE_ROLE_KEY`: the project's secret service-role key.
+   - `SUPABASE_IMPORT_USER_ID`: the account's user ID.
+   - Optionally `DATABASE_PATH` if the SQLite file is not `data/app.sqlite`.
+3. Run `npm run import:sqlite`.
+
+The import preserves item IDs, dates, and dependencies and can be rerun. Keep
+the service-role key private; never add it to a `NEXT_PUBLIC_` variable or
+Vercel's app environment. Remove it from `.env` after the import.
+
+## Deploy to Vercel
+
+Import this repository in Vercel and set
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
+project's environment variables. Deploy; Vercel detects and builds the Next.js
+app without a custom `vercel.json`. Add the production site's
+`/auth/callback` URL to Supabase Auth's allowed redirect URLs.
+
+The Supabase migration must be applied before the app can read or write data.
+The existing local `.env` is not overwritten by this migration; it may still
+contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
+
+## Behavior
 
 - Each dream contains objectives, each objective contains goals, and each goal
-  contains actions. Delete an item to delete all its descendants.
+  contains actions. Deleting an item deletes its descendants.
 - Only actions are checked off directly. Progress is the average of immediate
   children's progress; each action contributes 0% or 100%. Children are equally
   weighted at each level, not globally weighted by action count.
@@ -46,38 +76,9 @@ multi-user or production-hardened authentication system.
 - A parent without unfinished prerequisites is **Done** when all children are
   done; it is **Blocked** when every child is done or blocked and at least one
   is blocked; otherwise it is **Active**. Draft children can still be developed.
-- Any item can depend on any other item, provided the resulting dependency and
-  parent-child graph is acyclic. A prerequisite is satisfied only when its
-  computed status is Done. A parent's prerequisite affects that parent's status,
-  not its children's ability to be completed. Progress reflects children, so a
-  blocked parent can show 100% while waiting for its own prerequisite.
-- If a prerequisite becomes unfinished again, a checked action depending on it
-  becomes Blocked and contributes 0% until the prerequisite is Done again.
-  Deleting a prerequisite removes its dependency links. Details and prerequisite
-  edits are saved separately.
-
-Use the dashboard and breadcrumb navigation to drill down through the levels.
-Items support a description, due date and priority. Due dates are informational;
-reminders, collaboration and automated backups are not included. To back up the
-database, stop the server and copy the SQLite file to a secure location. Restore
-by replacing the database file while the server is stopped.
-
-## API
-
-All API responses are JSON. Sign in with `POST /api/login` and a JSON object
-containing `username` and `password`; subsequent requests use the session cookie.
-Mutations require an `Origin` header matching `APP_ORIGIN` and, when they have a
-body, `Content-Type: application/json`. `POST /api/logout` ends the session.
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/api/items` | List all items with computed `status`, `progress`, and dependency IDs |
-| GET | `/api/items/:id` | Read an item |
-| POST | `/api/items` | Create an item with `type`, `title`, and `parentId` (null for dreams) |
-| PATCH | `/api/items/:id` | Update `title`, `description`, `dueDate`, `priority`, or an action's boolean `completed` |
-| DELETE | `/api/items/:id` | Delete an item and descendants |
-| PUT | `/api/items/:id/dependencies` | Replace prerequisites with `{ "ids": ["item-id"] }` |
-
-Creation also accepts `description`, `dueDate` (`YYYY-MM-DD` or null), and
-`priority` (`low`, `medium`, or `high`). Errors return a JSON `error` message
-and an appropriate HTTP status.
+- Dependencies can reference any item as long as the combined hierarchy and
+  dependency graph remains acyclic. A prerequisite is satisfied only when its
+  computed status is Done. A parent's prerequisite affects that parent's
+  status, not its children's ability to be completed.
+- Due dates are informational. Reminders, collaboration and automated backups
+  are not included.
