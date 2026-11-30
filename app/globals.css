@@ -36,6 +36,9 @@ button.account-menu-trigger:hover, button.account-menu-trigger[aria-expanded="tr
 .account-info-card dl > div:last-child { padding-bottom: 0; border-bottom: 0; }
 .account-info-card dt { color: #71847b; font-size: .8rem; font-weight: 600; }
 .account-info-card dd { margin: .45rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.account-security { margin-top: 1rem; }
+.account-security h3 { margin: 0; }
+.account-security > p { margin: .5rem 0 1rem; }
 .account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .account-actions button.danger { margin-top: 0; }
 button.breadcrumb { padding: .3rem .6rem .3rem 0; color: #236a59; background: none; }

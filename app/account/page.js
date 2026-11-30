@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import ChangePassword from './change-password.js';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -43,13 +44,16 @@ export default function AccountPage() {
           <h2>Account info</h2>
           <p>Your sign-in details, all in one place.</p>
           {error ? <p className="alert" role="alert">{error}</p> : account ? (
-            <div className="panel account-info-card">
-              <dl>
-                <div><dt>Email address</dt><dd>{account.email || 'Not available'}</dd></div>
-                <div><dt>Email verification</dt><dd><span className={account.emailConfirmed ? 'badge active' : 'badge'}>{account.emailConfirmed ? 'Verified' : 'Not verified'}</span></dd></div>
-                <div><dt>Member since</dt><dd>{new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(account.createdAt))}</dd></div>
-              </dl>
-            </div>
+            <>
+              <div className="panel account-info-card">
+                <dl>
+                  <div><dt>Email address</dt><dd>{account.email || 'Not available'}</dd></div>
+                  <div><dt>Email verification</dt><dd><span className={account.emailConfirmed ? 'badge active' : 'badge'}>{account.emailConfirmed ? 'Verified' : 'Not verified'}</span></dd></div>
+                  <div><dt>Member since</dt><dd>{new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(account.createdAt))}</dd></div>
+                </dl>
+              </div>
+              <ChangePassword />
+            </>
           ) : <p role="status">Loading your account…</p>}
         </section>
       </main>
