@@ -11,7 +11,7 @@ function TreeNode({ item, childrenByParent, collapsed, onToggle }) {
       <span className="tree-node-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status}`}>{item.status}</span></span>
       <strong className="tree-node-title">{item.title}</strong>
       <span className="tree-node-progress">{Math.round(item.progress)}% complete</span>
-      {children.length > 0 && <span className="tree-node-toggle">{expanded ? '−' : '+'} {children.length} {children.length === 1 ? 'child' : 'children'}</span>}
+      {children.length > 0 && <span className="tree-node-toggle" aria-hidden="true">{expanded ? '−' : '+'}</span>}
     </>
   );
 
