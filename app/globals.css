@@ -9,7 +9,7 @@ p { line-height: 1.5; color: #586a70; }
 main { max-width: 1100px; margin: auto; padding: 3rem 5vw; }
 button { font: inherit; border: 0; border-radius: .6rem; padding: .7rem 1rem; color: #fff; background: #236a59; cursor: pointer; }
 button:hover { background: #194f42; }
-button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #78b9a2; outline-offset: 2px; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #78b9a2; outline-offset: 2px; }
 button.secondary { color: #244b42; background: #e8f1ed; }
 button.secondary:hover { background: #d7e9e1; }
 button.danger { background: #a53131; margin-top: 1.5rem; }
@@ -22,10 +22,20 @@ button.account-menu-trigger:hover, button.account-menu-trigger[aria-expanded="tr
 .account-menu-panel { position: absolute; z-index: 2; top: calc(100% + .5rem); right: 0; width: 12.5rem; padding: .4rem; border: 1px solid #dfe8e4; border-radius: .8rem; background: #fff; box-shadow: 0 .75rem 2rem #18332824; }
 .account-menu-panel[hidden] { display: none; }
 .account-menu-label { margin: 0; padding: .55rem .65rem .4rem; color: #71847b; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.account-menu-panel button { display: block; width: 100%; padding: .65rem; color: #244b42; background: transparent; text-align: left; }
-.account-menu-panel button:hover { background: #f0f6f3; }
+.account-menu-panel button, .account-menu-panel a { display: block; width: 100%; padding: .65rem; color: #244b42; background: transparent; text-align: left; text-decoration: none; border-radius: .6rem; }
+.account-menu-panel button:hover, .account-menu-panel a:hover { background: #f0f6f3; }
 .account-menu-panel button.account-menu-delete { color: #a53131; }
 .account-menu-panel button.account-menu-delete:hover { background: #fff1f0; }
+.account-back { color: #236a59; font-size: .9rem; font-weight: 600; text-decoration: none; }
+.account-back:hover { text-decoration: underline; }
+.account-info { max-width: 600px; }
+.account-info > p:not(.eyebrow) { margin: .6rem 0 1.5rem; }
+.account-info-card dl { margin: 0; }
+.account-info-card dl > div { padding: 1rem 0; border-bottom: 1px solid #e0e9e5; }
+.account-info-card dl > div:first-child { padding-top: 0; }
+.account-info-card dl > div:last-child { padding-bottom: 0; border-bottom: 0; }
+.account-info-card dt { color: #71847b; font-size: .8rem; font-weight: 600; }
+.account-info-card dd { margin: .45rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .account-actions button.danger { margin-top: 0; }
 button.breadcrumb { padding: .3rem .6rem .3rem 0; color: #236a59; background: none; }

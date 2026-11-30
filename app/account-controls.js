@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 
 export default function AccountControls({ request, onSignOut, onDeleted }) {
@@ -68,6 +69,7 @@ export default function AccountControls({ request, onSignOut, onDeleted }) {
         </button>
         <div id={menuId} className="account-menu-panel" hidden={!menuOpen}>
           <p className="account-menu-label">Account actions</p>
+          <Link href="/account" onClick={() => setMenuOpen(false)}>Account info</Link>
           <button type="button" onClick={() => { setMenuOpen(false); onSignOut(); }}>Sign out</button>
           <button type="button" className="account-menu-delete" onClick={() => { setMenuOpen(false); dialog.current?.showModal(); }}>Delete account</button>
         </div>

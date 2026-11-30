@@ -42,6 +42,9 @@ instead of the workspace.
 Run the unit tests with `npm test` and create a production build with
 `npm run build`.
 
+Signed-in users can view their email address, verification status and date
+joined under **Account → Account info**.
+
 ## Account deletion
 
 Set `SUPABASE_SERVICE_ROLE_KEY` to a Supabase secret key in the server
