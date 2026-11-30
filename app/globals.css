@@ -13,6 +13,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 button.secondary { color: #244b42; background: #e8f1ed; }
 button.secondary:hover { background: #d7e9e1; }
 button.danger { background: #a53131; margin-top: 1.5rem; }
+.account-menu { position: relative; flex-shrink: 0; }
+button.account-menu-trigger { display: flex; align-items: center; gap: .55rem; padding: .6rem .8rem; color: #244b42; background: #f0f6f3; border: 1px solid #dceae3; font-weight: 600; }
+button.account-menu-trigger:hover, button.account-menu-trigger[aria-expanded="true"] { background: #e2f0e9; }
+.account-menu-trigger svg { width: 1.15rem; height: 1.15rem; }
+.account-menu-trigger .account-menu-chevron { width: .9rem; height: .9rem; transition: transform .15s ease; }
+.account-menu-trigger[aria-expanded="true"] .account-menu-chevron { transform: rotate(180deg); }
+.account-menu-panel { position: absolute; z-index: 2; top: calc(100% + .5rem); right: 0; width: 12.5rem; padding: .4rem; border: 1px solid #dfe8e4; border-radius: .8rem; background: #fff; box-shadow: 0 .75rem 2rem #18332824; }
+.account-menu-panel[hidden] { display: none; }
+.account-menu-label { margin: 0; padding: .55rem .65rem .4rem; color: #71847b; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.account-menu-panel button { display: block; width: 100%; padding: .65rem; color: #244b42; background: transparent; text-align: left; }
+.account-menu-panel button:hover { background: #f0f6f3; }
+.account-menu-panel button.account-menu-delete { color: #a53131; }
+.account-menu-panel button.account-menu-delete:hover { background: #fff1f0; }
 .account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .account-actions button.danger { margin-top: 0; }
 button.breadcrumb { padding: .3rem .6rem .3rem 0; color: #236a59; background: none; }
