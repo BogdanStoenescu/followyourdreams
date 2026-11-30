@@ -25,7 +25,8 @@ Requires Node.js 22.13 or newer.
    ```
 
 Open http://localhost:3000 and create an account. If email confirmation is
-enabled in Supabase Auth, confirm the address before signing in.
+enabled in Supabase Auth, registration opens a check-email page; confirm the
+address before signing in.
 New passwords must be at least 8 characters and contain a letter, a number,
 and a special character. The password must be repeated when registering;
 existing users can continue signing in with their current passwords.

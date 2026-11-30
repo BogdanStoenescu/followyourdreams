@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { getPasswordErrors } from '../lib/password.js';
 
 const levels = ['dream', 'objective', 'goal', 'action'];
@@ -23,6 +24,7 @@ async function request(path, options = {}) {
 }
 
 export default function Workspace() {
+  const router = useRouter();
   const [items, setItems] = useState([]);
   const [currentId, setCurrentId] = useState(null);
   const [editingId, setEditingId] = useState(null);
@@ -107,10 +109,11 @@ export default function Workspace() {
       setConfirmPassword('');
       setPasswordSubmitted(false);
       setShowPassword(false);
-      await refresh();
       if (isSigningUp && authResult.needsConfirmation) {
-        setMessage('Check your email to confirm your address.');
+        router.push('/auth/check-email');
+        return;
       }
+      await refresh();
     } catch (error) {
       setMessage(error.message);
     }
