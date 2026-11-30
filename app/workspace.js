@@ -28,6 +28,7 @@ export default function Workspace() {
   const [editingId, setEditingId] = useState(null);
   const [authState, setAuthState] = useState('loading');
   const [isSigningUp, setIsSigningUp] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [signupPassword, setSignupPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordSubmitted, setPasswordSubmitted] = useState(false);
@@ -105,6 +106,7 @@ export default function Workspace() {
       setSignupPassword('');
       setConfirmPassword('');
       setPasswordSubmitted(false);
+      setShowPassword(false);
       await refresh();
       if (isSigningUp && authResult.needsConfirmation) {
         setMessage('Check your email to confirm your address.');
@@ -234,7 +236,7 @@ export default function Workspace() {
               <label>Email <input name="email" type="email" autoComplete="email" required /></label>
               <label>
                 Password
-                <input key={isSigningUp ? 'signup' : 'login'} name="password" type="password"
+                <input key={isSigningUp ? 'signup' : 'login'} name="password" type={showPassword ? 'text' : 'password'}
                   autoComplete={isSigningUp ? 'new-password' : 'current-password'} required
                   onChange={event => { if (isSigningUp) setSignupPassword(event.target.value); }}
                   aria-describedby={isSigningUp ? 'password-requirements' : undefined}
@@ -251,7 +253,7 @@ export default function Workspace() {
                   </div>
                   <label>
                     Repeat password
-                    <input name="confirmPassword" type="password" autoComplete="new-password" required
+                    <input name="confirmPassword" type={showPassword ? 'text' : 'password'} autoComplete="new-password" required
                       onChange={event => setConfirmPassword(event.target.value)}
                       aria-describedby="password-confirmation"
                       aria-invalid={(passwordSubmitted || !!confirmPassword) && signupPassword !== confirmPassword} />
@@ -262,9 +264,14 @@ export default function Workspace() {
                   </div>
                 </>
               )}
+              <label className="check">
+                <input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} />
+                Show password
+              </label>
               <button>{isSigningUp ? 'Create account' : 'Sign in'}</button>
               <button type="button" className="secondary" onClick={() => {
                 setIsSigningUp(!isSigningUp);
+                setShowPassword(false);
                 setSignupPassword('');
                 setConfirmPassword('');
                 setPasswordSubmitted(false);
