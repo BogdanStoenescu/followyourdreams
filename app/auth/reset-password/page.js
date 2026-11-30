@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import PasswordFields from '../../password-fields.js';
+import Brand from '../../brand.js';
 import { getPasswordErrors } from '../../../lib/password.js';
 
 export default function ResetPassword() {
@@ -65,7 +66,7 @@ export default function ResetPassword() {
 
   return (
     <>
-      <header><div><p className="eyebrow">Make it happen</p><h1>Follow Your Dreams</h1></div></header>
+      <header><Brand /></header>
       <main>
         <section className="panel narrow">
           <h2>Reset your password</h2>

@@ -57,8 +57,9 @@ addresses. Configure custom SMTP before offering recovery to other users.
 
 Set `SUPABASE_SERVICE_ROLE_KEY` to a Supabase secret key in the server
 environment to enable account deletion. Keep this key private and never use a
-`NEXT_PUBLIC_` prefix. A signed-in user can delete their account after entering
-their password and confirming the permanent deletion of their workspace data.
+`NEXT_PUBLIC_` prefix. A signed-in user can select **Account → More → Delete
+account**, then enter their password and confirm the permanent deletion of
+their workspace data.
 
 ## Import existing SQLite data
 
@@ -95,7 +96,8 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 ## Behavior
 
 - The dashboard summarizes totals and completed items at each level. Select a
-  dream to explore its hierarchy; add dreams directly from the dashboard.
+  dream to explore its hierarchy; add dreams directly from the dashboard. The
+  app title and **Home** link return to this overview.
 - The separate **Tree view** shows all dreams in an indented hierarchy, with
   branches initially collapsed. Select an item with children to expand or
   collapse its branch, or select **Open** to view and edit that item.

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import Brand from '../../brand.js';
 
 export default function ForgotPassword() {
   const [sent, setSent] = useState(false);
@@ -31,7 +32,7 @@ export default function ForgotPassword() {
 
   return (
     <>
-      <header><div><p className="eyebrow">Make it happen</p><h1>Follow Your Dreams</h1></div></header>
+      <header><Brand /></header>
       <main>
         <section className="panel narrow">
           {sent ? (

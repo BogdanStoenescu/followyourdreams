@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getPasswordErrors } from '../lib/password.js';
 import AccountControls from './account-controls.js';
+import Brand from './brand.js';
 import Dashboard from './dashboard.js';
 import TreeDashboard from './tree-dashboard.js';
 
@@ -233,7 +234,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   if (authState === 'error') {
     return (
       <>
-        <header><div><p className="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div></header>
+        <header><Brand /></header>
         <main><p className="alert" role="alert">{message}</p></main>
       </>
     );
@@ -243,7 +244,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     return (
       <>
         <header>
-          <div><p className="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div>
+          <Brand />
           <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />
         </header>
         <main>
@@ -257,11 +258,11 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   return (
     <>
       <header>
-        <div><p className="eyebrow">MAKE IT HAPPEN</p><h1>Follow Your Dreams</h1></div>
+        <Brand />
         {authState === 'signed-in' && (
           <div className="workspace-header-actions">
             <nav className="workspace-navigation" aria-label="Dashboard views">
-              <Link href="/" aria-current={!treeView && !initialDreamId && !initialItemId ? 'page' : undefined}>Overview</Link>
+              <Link href="/" aria-current={!treeView && !initialDreamId && !initialItemId ? 'page' : undefined}>Home</Link>
               <Link href="/tree" aria-current={treeView ? 'page' : undefined}>Tree view</Link>
             </nav>
             <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />

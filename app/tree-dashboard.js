@@ -73,8 +73,8 @@ export default function TreeDashboard({ items }) {
       ) : (
         <div className="empty">
           <h3>No dreams to show yet.</h3>
-          <p>Add a dream on the overview to start building your tree.</p>
-          <Link href="/">Go to overview</Link>
+          <p>Add a dream on the home page to start building your tree.</p>
+          <Link href="/">Go to home</Link>
         </div>
       )}
     </section>

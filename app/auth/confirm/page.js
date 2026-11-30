@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import Brand from '../../brand.js';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { referrer: 'no-referrer' };
@@ -13,10 +14,7 @@ export default async function ConfirmEmail({ searchParams }) {
   return (
     <>
       <header>
-        <div>
-          <p className="eyebrow">Make it happen</p>
-          <h1>Follow Your Dreams</h1>
-        </div>
+        <Brand />
       </header>
       <main>
         <div className="panel narrow">

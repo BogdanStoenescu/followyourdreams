@@ -1,13 +1,11 @@
 import Link from 'next/link';
+import Brand from '../../brand.js';
 
 export default function CheckEmail() {
   return (
     <>
       <header>
-        <div>
-          <p className="eyebrow">Make it happen</p>
-          <h1>Follow Your Dreams</h1>
-        </div>
+        <Brand />
       </header>
       <main>
         <section className="panel narrow">

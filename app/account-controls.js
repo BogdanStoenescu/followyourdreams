@@ -9,7 +9,9 @@ export default function AccountControls({ request, onSignOut, onDeleted }) {
   const menu = useRef(null);
   const trigger = useRef(null);
   const menuId = useId();
+  const moreId = useId();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
 
@@ -17,12 +19,12 @@ export default function AccountControls({ request, onSignOut, onDeleted }) {
     if (!menuOpen) return;
 
     function dismissOnOutsideClick(event) {
-      if (!menu.current?.contains(event.target)) setMenuOpen(false);
+      if (!menu.current?.contains(event.target)) closeMenu();
     }
 
     function dismissOnEscape(event) {
       if (event.key === 'Escape') {
-        setMenuOpen(false);
+        closeMenu();
         trigger.current?.focus();
       }
     }
@@ -34,6 +36,11 @@ export default function AccountControls({ request, onSignOut, onDeleted }) {
       document.removeEventListener('keydown', dismissOnEscape);
     };
   }, [menuOpen]);
+
+  function closeMenu() {
+    setMenuOpen(false);
+    setMoreOpen(false);
+  }
 
   async function deleteAccount(event) {
     event.preventDefault();
@@ -56,9 +63,9 @@ export default function AccountControls({ request, onSignOut, onDeleted }) {
   return (
     <>
       <div className="account-menu" ref={menu}
-        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false); }}>
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) closeMenu(); }}>
         <button ref={trigger} type="button" className="account-menu-trigger" aria-expanded={menuOpen}
-          aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}>
+          aria-controls={menuId} onClick={() => { if (menuOpen) closeMenu(); else setMenuOpen(true); }}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" />
           </svg>
@@ -69,9 +76,15 @@ export default function AccountControls({ request, onSignOut, onDeleted }) {
         </button>
         <div id={menuId} className="account-menu-panel" hidden={!menuOpen}>
           <p className="account-menu-label">Account actions</p>
-          <Link href="/account" onClick={() => setMenuOpen(false)}>Account info</Link>
-          <button type="button" onClick={() => { setMenuOpen(false); onSignOut(); }}>Sign out</button>
-          <button type="button" className="account-menu-delete" onClick={() => { setMenuOpen(false); dialog.current?.showModal(); }}>Delete account</button>
+          <Link href="/account" onClick={closeMenu}>Account info</Link>
+          <button type="button" onClick={() => { closeMenu(); onSignOut(); }}>Sign out</button>
+          <button type="button" className="account-menu-more" aria-expanded={moreOpen} aria-controls={moreId}
+            onClick={() => setMoreOpen(open => !open)}>
+            <span>More</span><span aria-hidden="true">{moreOpen ? '−' : '+'}</span>
+          </button>
+          <div id={moreId} className="account-menu-extra" hidden={!moreOpen}>
+            <button type="button" className="account-menu-delete" onClick={() => { closeMenu(); dialog.current?.showModal(); }}>Delete account</button>
+          </div>
         </div>
       </div>
       <dialog ref={dialog} aria-labelledby="delete-account-title"

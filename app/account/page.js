@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import ChangePassword from './change-password.js';
+import Brand from '../brand.js';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -35,7 +36,7 @@ export default function AccountPage() {
   return (
     <>
       <header>
-        <div><p className="eyebrow">Make it happen</p><h1>Follow Your Dreams</h1></div>
+        <Brand />
         <Link className="account-back" href="/">Back to workspace</Link>
       </header>
       <main>
