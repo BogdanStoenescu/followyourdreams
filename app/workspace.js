@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getPasswordErrors } from '../lib/password.js';
 import AccountControls from './account-controls.js';
+import Dashboard from './dashboard.js';
 
 const levels = ['dream', 'objective', 'goal', 'action'];
 const plural = { dream: 'Dreams', objective: 'Objectives', goal: 'Goals', action: 'Actions' };
@@ -25,10 +26,10 @@ async function request(path, options = {}) {
   return result;
 }
 
-export default function Workspace() {
+export default function Workspace({ initialDreamId = null }) {
   const router = useRouter();
   const [items, setItems] = useState([]);
-  const [currentId, setCurrentId] = useState(null);
+  const [currentId, setCurrentId] = useState(initialDreamId);
   const [editingId, setEditingId] = useState(null);
   const [authState, setAuthState] = useState('loading');
   const [isSigningUp, setIsSigningUp] = useState(false);
@@ -65,7 +66,6 @@ export default function Workspace() {
       try {
         const session = await request('/api/auth/session');
         if (session.signedIn) {
-          setAuthState('signed-in');
           await refresh();
         } else {
           setAuthState('signed-out');
@@ -117,6 +117,10 @@ export default function Workspace() {
         router.push('/auth/check-email');
         return;
       }
+      if (initialDreamId) {
+        router.push('/');
+        return;
+      }
       await refresh();
     } catch (error) {
       setMessage(error.message);
@@ -129,6 +133,7 @@ export default function Workspace() {
       setCurrentId(null);
       setAuthState('signed-out');
       setItems([]);
+      if (initialDreamId) router.push('/');
     } catch (error) {
       setMessage(error.message);
     }
@@ -200,7 +205,13 @@ export default function Workspace() {
     try {
       await request(`/api/items/${editingId}`, { method: 'DELETE' });
       if (currentId === editingId) {
-        setCurrentId(items.find(item => item.id === editingId)?.parentId ?? null);
+        const parentId = items.find(item => item.id === editingId)?.parentId ?? null;
+        if (!parentId && initialDreamId) {
+          dialog.current?.close();
+          router.push('/');
+          return;
+        }
+        setCurrentId(parentId);
       }
       dialog.current?.close();
       await refresh();
@@ -299,17 +310,25 @@ export default function Workspace() {
               </button>
             </form>
           </section>
+        ) : !initialDreamId ? (
+          <Dashboard items={items} onAddDream={() => openEditor()} />
+        ) : !activeParent ? (
+          <section>
+            <h2>Dream not found</h2>
+            <p>This dream may have been deleted or is not available in your account.</p>
+            <Link href="/">Back to dashboard</Link>
+          </section>
         ) : (
           <section>
             <nav className="breadcrumbs" aria-label="Hierarchy">
-              <button className="breadcrumb" onClick={() => setCurrentId(null)}>Dashboard</button>
+              <Link className="breadcrumb" href="/">Dashboard</Link>
               {chain.map(item => <button key={item.id} className="breadcrumb" onClick={() => setCurrentId(item.id)}>{item.title}</button>)}
             </nav>
             <div className="section-heading">
               <div>
-                <p className="eyebrow">{activeParent ? activeParent.type : 'YOUR DASHBOARD'}</p>
-                <h2>{activeParent ? activeParent.title : 'Your dreams, in motion'}</h2>
-                <p>{activeParent ? activeParent.description || `Build your ${activeParent.type} one step at a time.` : 'Start with a dream, then break it down into objectives, goals and actions.'}</p>
+                <p className="eyebrow">{activeParent.type}</p>
+                <h2>{activeParent.title}</h2>
+                <p>{activeParent.description || `Build your ${activeParent.type} one step at a time.`}</p>
               </div>
               {childType && <button onClick={() => openEditor()}>Add {childType}</button>}
             </div>

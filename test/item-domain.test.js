@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeItems, validateDependencies, validateItemFields } from '../lib/item-domain.js';
+import { computeItems, summarizeItems, validateDependencies, validateItemFields } from '../lib/item-domain.js';
 
 const item = (id, type, parent_id = null, completed = false) => ({
   id, type, parent_id, title: id, description: '', due_date: null,
@@ -29,6 +29,24 @@ test('computes draft, blocked, completion, and weighted progress across the hier
   assert.equal(result.find(entry => entry.id === 'dream').progress, 50);
 
   assert.equal(computeItems([item('empty', 'dream')], [])[0].status, 'draft');
+});
+
+test('summarizes totals and done items across all hierarchy levels', () => {
+  const items = computeItems([
+    item('dream', 'dream'),
+    item('objective', 'objective', 'dream'),
+    item('goal', 'goal', 'objective'),
+    item('blocked', 'action', 'goal', true),
+    item('done', 'action', 'goal', true),
+    item('pending', 'action', 'goal')
+  ], [{ item_id: 'blocked', prerequisite_id: 'pending' }]);
+  assert.deepEqual(summarizeItems(items), {
+    dream: { total: 1, done: 0 },
+    objective: { total: 1, done: 0 },
+    goal: { total: 1, done: 0 },
+    action: { total: 3, done: 1 }
+  });
+  assert.deepEqual(summarizeItems([]).action, { total: 0, done: 0 });
 });
 
 test('validates fields and rejects dependency cycles and duplicate IDs', () => {
