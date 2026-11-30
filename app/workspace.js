@@ -88,7 +88,7 @@ export default function Workspace() {
       formElement.reset();
       await refresh();
       if (isSigningUp && authResult.needsConfirmation) {
-        setMessage('Account created. Check your email to confirm your address, then sign in.');
+        setMessage('Check your email to confirm your address.');
       }
     } catch (error) {
       setMessage(error.message);

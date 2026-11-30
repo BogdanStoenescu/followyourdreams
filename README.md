@@ -15,7 +15,8 @@ Requires Node.js 22.13 or newer.
    following settings to the existing file without replacing its contents:
    - `NEXT_PUBLIC_SUPABASE_URL` to the project URL.
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the project's publishable key.
-4. In Supabase Auth URL configuration, allow `http://localhost:3000/auth/callback`.
+4. In Supabase Auth URL configuration, allow `http://localhost:3000/auth/confirm`
+   and `http://localhost:3000/auth/callback`.
 5. Install dependencies and start the app:
 
    ```sh
@@ -25,6 +26,10 @@ Requires Node.js 22.13 or newer.
 
 Open http://localhost:3000 and create an account. If email confirmation is
 enabled in Supabase Auth, confirm the address before signing in.
+Set the Supabase **Confirm signup** email template link to
+`{{ .RedirectTo }}?token_hash={{ .TokenHash }}`. The app asks the user to
+confirm on its own domain before redeeming the one-time link, preventing
+email link scanners from consuming it.
 
 Supabase email registration and login work independently of the app's tables.
 Until the migration is applied, a signed-in user sees a database setup notice
@@ -55,8 +60,9 @@ Vercel's app environment. Remove it from `.env` after the import.
 Import this repository in Vercel and set
 `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in the
 project's environment variables. Deploy; Vercel detects and builds the Next.js
-app without a custom `vercel.json`. Add the production site's
-`/auth/callback` URL to Supabase Auth's allowed redirect URLs.
+app without a custom `vercel.json`. Set the Supabase Auth Site URL to the
+production site and add its `/auth/confirm` and `/auth/callback` URLs to the
+allowed redirect URLs. Keep `/auth/callback` for previously sent links.
 
 The Supabase migration must be applied before the app can read or write data.
 The existing local `.env` is not overwritten by this migration; it may still

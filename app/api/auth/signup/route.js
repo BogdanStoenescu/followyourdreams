@@ -14,7 +14,7 @@ export async function POST(request) {
     const { data, error } = await supabase.auth.signUp({
       email: input.email,
       password: input.password,
-      options: { emailRedirectTo: new URL('/auth/callback', request.url).toString() }
+      options: { emailRedirectTo: new URL('/auth/confirm', request.url).toString() }
     });
     if (error) {
       if (error.status >= 400 && error.status < 500) {
