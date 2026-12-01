@@ -126,7 +126,9 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   branches initially collapsed. Select an item with children to expand or
   collapse its branch, or select **Open** to view and edit that item.
 - Each dream contains objectives, each objective contains goals, and each goal
-  contains actions. Deleting an item deletes its descendants.
+  contains actions. The current item is shown separately from its children;
+  edit buttons and dialogs identify the item being changed. Deleting an item
+  deletes its descendants.
 - Only actions are checked off directly. Progress is the average of immediate
   children's progress. A one-time action contributes 0% or 100%; a recurring
   action contributes its completed occurrence percentage. Children are equally

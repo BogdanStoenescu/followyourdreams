@@ -111,6 +111,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const childType = activeParent ? levels[levels.indexOf(activeParent.type) + 1] : 'dream';
   const editingItem = items.find(item => item.id === editingId);
   const editorType = editingId ? editingItem?.type : childType;
+  const childItems = items.filter(item => item.parentId === currentId);
   const flexibleTarget = ['week_target', 'month_target'].includes(recurrenceUnit);
   useEffect(() => {
     if (!editingId || !['week_target', 'month_target'].includes(editingItem?.recurrence?.unit)) return;
@@ -403,43 +404,61 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
               <Link className="breadcrumb" href="/">Dashboard</Link>
               {chain.map(item => <button key={item.id} className="breadcrumb" onClick={() => setCurrentId(item.id)}>{item.title}</button>)}
             </nav>
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">{activeParent.type}</p>
-                <h2>{activeParent.title}</h2>
-                <p>{activeParent.description || `Build your ${activeParent.type} one step at a time.`}</p>
+            <div className="current-item">
+              <div className="current-item-heading">
+                <div>
+                  <p className="eyebrow">Current {activeParent.type}</p>
+                  <h2>{activeParent.title}</h2>
+                  <p>{activeParent.description || `Build your ${activeParent.type} one step at a time.`}</p>
+                </div>
+                <button className="secondary" aria-label={`Edit ${activeParent.type}: ${activeParent.title}`} onClick={() => openEditor(activeParent)}>Edit {activeParent.type}</button>
               </div>
-              {childType && <button onClick={() => openEditor()}>Add {childType}</button>}
-            </div>
-            {activeParent && (
               <div className="summary">
                 <span className={`badge ${activeParent.status}`}>{activeParent.status}</span>
                 <span>{Math.round(activeParent.progress)}% complete</span>
-                <button className="secondary" onClick={() => openEditor(activeParent)}>Edit details</button>
               </div>
-            )}
-            <div className="cards">
-              {items.filter(item => item.parentId === currentId).map(item => (
-                <article key={item.id} className="card">
-                  <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status}`}>{item.status}</span></div>
-                  <h3>{item.title}</h3>
-                  {item.description && <p className="description">{item.description}</p>}
-                  <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
-                  <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}` : ''}{item.recurrence ? ` · ${recurrenceLabel(item.recurrence)}` : ''}</p>
-                  <div className="card-actions">
-                    {item.type !== 'action' && <button onClick={() => setCurrentId(item.id)}>View {plural[levels[levels.indexOf(item.type) + 1]].toLowerCase()}</button>}
-                    <button className="secondary" onClick={() => openEditor(item)}>{item.type === 'action' ? 'Update action' : 'Edit'}</button>
-                  </div>
-                </article>
-              ))}
-              {!items.some(item => item.parentId === currentId) && childType &&
-                <p className="empty">No {plural[childType].toLowerCase()} yet. Add one to get started.</p>}
             </div>
+            {childType && (
+              <section className="children-section" aria-labelledby="children-heading">
+                <div className="children-heading">
+                  <div>
+                    <p className="eyebrow">Inside this {activeParent.type}</p>
+                    <h3 id="children-heading">{plural[childType]}</h3>
+                    <p>{childItems.length} {childItems.length === 1 ? childType : plural[childType].toLowerCase()}</p>
+                  </div>
+                  <button onClick={() => openEditor()}>Add {childType}</button>
+                </div>
+                <div className="cards">
+                  {childItems.map(item => (
+                    <article key={item.id} className="card">
+                      <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status}`}>{item.status}</span></div>
+                      <h3>{item.title}</h3>
+                      {item.description && <p className="description">{item.description}</p>}
+                      <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
+                      <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}` : ''}{item.recurrence ? ` · ${recurrenceLabel(item.recurrence)}` : ''}</p>
+                      <div className="card-actions">
+                        {item.type !== 'action' && <button onClick={() => setCurrentId(item.id)}>View {plural[levels[levels.indexOf(item.type) + 1]].toLowerCase()}</button>}
+                        <button className="secondary" aria-label={`${item.type === 'action' ? 'Update' : 'Edit'} ${item.type}: ${item.title}`} onClick={() => openEditor(item)}>{item.type === 'action' ? 'Update action' : `Edit ${item.type}`}</button>
+                      </div>
+                    </article>
+                  ))}
+                  {!childItems.length &&
+                    <p className="empty">No {plural[childType].toLowerCase()} yet. Add one to get started.</p>}
+                </div>
+              </section>
+            )}
           </section>
         )}
       </main>
-      <dialog ref={dialog}>
-        <div className="dialog-heading"><h2>{editingId ? 'Edit item' : `Add ${childType}`}</h2><button className="secondary" onClick={() => dialog.current?.close()}>Close</button></div>
+      <dialog ref={dialog} aria-labelledby="item-editor-heading" aria-describedby={editingItem || activeParent ? 'item-editor-context' : undefined}>
+        <div className="dialog-heading">
+          <div>
+            <h2 id="item-editor-heading">{editingId ? `Edit ${editorType}` : `Add ${childType}`}</h2>
+            {editingItem ? <p id="item-editor-context" className="dialog-context">{editingItem.title}</p> :
+              activeParent && <p id="item-editor-context" className="dialog-context">Inside {activeParent.type}: {activeParent.title}</p>}
+          </div>
+          <button className="secondary" onClick={() => dialog.current?.close()}>Close</button>
+        </div>
         {editorMessage && <p className="alert" role="alert">{editorMessage}</p>}
         <form onSubmit={saveItem}>
           <label>Title <input maxLength="200" required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
