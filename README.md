@@ -61,6 +61,29 @@ environment to enable account deletion. Keep this key private and never use a
 account**, then enter their password and confirm the permanent deletion of
 their workspace data.
 
+## Memberships
+
+Memberships are managed manually in the Supabase SQL Editor. Existing accounts
+are set to `admin` when the membership migration is applied; new accounts start
+as `free`. Free accounts can have at most two dreams. `paid` and `admin`
+accounts can have any number of dreams; `admin` does not grant access to other
+users' data or an in-app administration interface. Changing an account to
+`free` keeps its existing dreams but prevents creating more until it has fewer
+than two.
+
+To change an account's membership, find its user ID under **Supabase Dashboard
+→ Authentication → Users**, then replace the placeholder in this SQL:
+
+```sql
+update public.memberships
+set membership = 'paid'
+where user_id = '<USER_ID>';
+```
+
+Use `free`, `paid`, or `admin` as the membership value. Only a privileged
+database administrator can change memberships; users can read their own
+membership but cannot change it. This does not collect payments.
+
 ## Import existing SQLite data
 
 The original SQLite database is not changed or deleted. To import its items and
@@ -122,7 +145,8 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 - Dreams, objectives, and goals require a due date when created or edited.
   Dreams and goals also require a start date, defaulting to the current local
   date, which cannot be after their due date. Existing undated items remain
-  available until edited.
+  available until edited. Choosing a past start date for a dream asks for
+  confirmation.
 - A recurring action repeats every chosen number of hours, days, weeks or
   months from midnight on its goal's start date through the goal's due date,
   using the timezone of the device on which the recurrence was created.

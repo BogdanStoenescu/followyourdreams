@@ -16,6 +16,13 @@ test('treats a missing auth session as signed out, not as a server failure', () 
   assert.equal(isMissingAuthSession({ name: 'AuthRetryableFetchError' }), false);
 });
 
+test('reports the database dream limit without exposing unrelated database errors', () => {
+  assert.deepEqual(getApiErrorDetails({
+    code: 'P0001', message: 'Free accounts can have at most two dreams'
+  }), { message: 'Free accounts can have at most two dreams.', status: 403 });
+  assert.equal(getApiErrorDetails({ code: 'P0001', message: 'Another error' }).status, 500);
+});
+
 test('requires a signup password with eight characters, a letter, a number and a special character', () => {
   assert.deepEqual(getPasswordErrors('abc12!'), ['Use at least 8 characters.']);
   assert.deepEqual(getPasswordErrors('abcdefgh'), ['Include at least one number.', 'Include at least one special character.']);

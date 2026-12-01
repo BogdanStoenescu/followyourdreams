@@ -184,6 +184,9 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     setEditorMessage('');
     const data = { ...form };
     const itemType = editorType;
+    if (itemType === 'dream' && data.startDate < localDate() &&
+        data.startDate !== editingItem?.startDate &&
+        !window.confirm('Are you sure the start date is in the past?')) return;
     if (itemType !== 'goal' && itemType !== 'dream') delete data.startDate;
     if (itemType === 'action') {
       data.recurrence = recurrenceEnabled ? {
