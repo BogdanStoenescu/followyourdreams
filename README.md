@@ -126,7 +126,7 @@ do not put secret values in migration files, source control or shared SQL
 history. Then run this **once** in the SQL Editor:
 
 ```sql
-select cron.schedule('reminder-delivery', '* * * *', $job$
+select cron.schedule('reminder-delivery', '* * * * *', $job$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name = 'reminder_endpoint_url'),
     headers := jsonb_build_object(
