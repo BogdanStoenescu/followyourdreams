@@ -12,6 +12,11 @@ import TreeDashboard from './tree-dashboard.js';
 const levels = ['dream', 'objective', 'goal', 'action'];
 const plural = { dream: 'Dreams', objective: 'Objectives', goal: 'Goals', action: 'Actions' };
 
+function localDate() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 async function request(path, options = {}) {
   const response = await fetch(path, {
     ...options,
@@ -156,6 +161,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     setForm({
       title: item?.title ?? '',
       description: item?.description ?? '',
+      startDate: item?.startDate ?? localDate(),
       dueDate: item?.dueDate ?? '',
       priority: item?.priority ?? 'medium',
       completed: item?.completed ?? false
@@ -168,6 +174,8 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     event.preventDefault();
     setEditorMessage('');
     const data = { ...form };
+    const itemType = editingId ? items.find(item => item.id === editingId)?.type : childType;
+    if (itemType !== 'goal') delete data.startDate;
     if (!editingId) {
       data.type = childType;
       data.parentId = activeParent?.id ?? null;
@@ -382,8 +390,10 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         <form onSubmit={saveItem}>
           <label>Title <input maxLength="200" required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
           <label>Description <textarea maxLength="5000" rows="3" value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
+          {(editingId ? items.find(item => item.id === editingId)?.type : childType) === 'goal' &&
+            <label>Start date <input type="date" required value={form.startDate ?? ''} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>}
           <div className="form-row">
-            <label>Due date <input type="date" value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} /></label>
+            <label>Due date <input type="date" required={(editingId ? items.find(item => item.id === editingId)?.type : childType) !== 'action'} value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} /></label>
             <label>Priority <select value={form.priority} onChange={event => setForm({ ...form, priority: event.target.value })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
           </div>
           {editingId && items.find(item => item.id === editingId)?.type === 'action' &&

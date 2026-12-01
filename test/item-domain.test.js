@@ -63,3 +63,21 @@ test('validates fields and rejects dependency cycles and duplicate IDs', () => {
   assert.throws(() => validateDependencies(items, 'parent', ['other', 'other']), /unique/);
   assert.doesNotThrow(() => validateDependencies(items, 'parent', ['other']));
 });
+
+test('requires dates for hierarchy items and validates goal date order', () => {
+  for (const type of ['dream', 'objective', 'goal']) {
+    assert.throws(() => validateItemFields({ type, title: 'Plan' }), /Due date is required/);
+  }
+  assert.throws(() => validateItemFields({ type: 'goal', title: 'Plan', dueDate: '2026-12-10' }), /start date is required/);
+  assert.throws(() => validateItemFields({
+    type: 'goal', title: 'Plan', startDate: '2026-12-11', dueDate: '2026-12-10'
+  }), /must not be after/);
+  assert.doesNotThrow(() => validateItemFields({
+    type: 'goal', title: 'Plan', startDate: '2026-12-01', dueDate: '2026-12-10'
+  }));
+  assert.throws(() => validateItemFields({ title: 'Old dream' }, {
+    type: 'dream', title: 'Old dream', dueDate: null
+  }), /Due date is required/);
+  assert.doesNotThrow(() => validateItemFields({ type: 'action', title: 'Action' }));
+  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', startDate: '2026-12-01' }), /Only goals/);
+});

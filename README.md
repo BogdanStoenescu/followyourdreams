@@ -9,8 +9,8 @@ row-level security. The app can be deployed to Vercel.
 Requires Node.js 22.13 or newer.
 
 1. Create a Supabase project.
-2. In the Supabase SQL Editor, run
-   [`supabase/migrations/20261130150000_initial_schema.sql`](./supabase/migrations/20261130150000_initial_schema.sql).
+2. In the Supabase SQL Editor, run the files in
+   [`supabase/migrations/`](./supabase/migrations/) in filename order.
 3. If `.env` does not exist, copy `.env.example` to `.env`. Otherwise, add the
    following settings to the existing file without replacing its contents:
    - `NEXT_PUBLIC_SUPABASE_URL` to the project URL.
@@ -117,5 +117,8 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   dependency graph remains acyclic. A prerequisite is satisfied only when its
   computed status is Done. A parent's prerequisite affects that parent's
   status, not its children's ability to be completed.
-- Due dates are informational. Reminders, collaboration and automated backups
+- Dreams, objectives, and goals require a due date when created or edited.
+  Goals also require a start date, which cannot be after their due date.
+  Existing undated items remain available until edited. Action due dates are
+  optional and informational. Reminders, collaboration and automated backups
   are not included.
