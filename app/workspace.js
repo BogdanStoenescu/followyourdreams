@@ -70,6 +70,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const [recurrenceInterval, setRecurrenceInterval] = useState('1');
   const [recurrenceUnit, setRecurrenceUnit] = useState('day');
   const [occurrenceSaving, setOccurrenceSaving] = useState(false);
+  const [occurrenceError, setOccurrenceError] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const dialog = useRef(null);
 
@@ -113,11 +114,14 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const editorType = editingId ? editingItem?.type : childType;
   const childItems = items.filter(item => item.parentId === currentId);
   const flexibleTarget = ['week_target', 'month_target'].includes(recurrenceUnit);
+  const hasFlexibleOccurrences = childItems.some(item => ['week_target', 'month_target'].includes(item.recurrence?.unit)) ||
+    (editingId && ['week_target', 'month_target'].includes(editingItem?.recurrence?.unit));
   useEffect(() => {
-    if (!editingId || !['week_target', 'month_target'].includes(editingItem?.recurrence?.unit)) return;
+    if (!hasFlexibleOccurrences) return;
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
-  }, [editingId, editingItem?.recurrence?.unit]);
+  }, [hasFlexibleOccurrences]);
   const chain = [];
   for (let item = activeParent; item; item = items.find(candidate => candidate.id === item.parentId)) {
     chain.unshift(item);
@@ -249,17 +253,19 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     }
   }
 
-  async function setOccurrenceCompleted(occurrenceId, completed) {
+  async function setOccurrenceCompleted(itemId, occurrenceId, completed, inEditor = false) {
     setEditorMessage('');
+    setOccurrenceError(null);
     setOccurrenceSaving(true);
     try {
-      await request(`/api/items/${editingId}/occurrences/${occurrenceId}`, {
+      await request(`/api/items/${itemId}/occurrences/${occurrenceId}`, {
         method: 'PATCH',
         body: JSON.stringify({ completed })
       });
       await refresh();
     } catch (error) {
-      setEditorMessage(error.message);
+      if (inEditor) setEditorMessage(error.message);
+      else setOccurrenceError({ itemId, message: error.message });
     } finally {
       setOccurrenceSaving(false);
     }
@@ -436,9 +442,23 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                       {item.description && <p className="description">{item.description}</p>}
                       <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
                       <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}` : ''}{item.recurrence ? ` · ${recurrenceLabel(item.recurrence)}` : ''}</p>
+                      {item.recurrence && (
+                        <div className="card-occurrences">
+                          <h4>Next incomplete occurrences</h4>
+                          {item.occurrences.filter(occurrence => !occurrence.completed).slice(0, 3).map(occurrence => (
+                            <label key={occurrence.id} className="check">
+                              <input type="checkbox" checked={false} disabled={occurrenceSaving || (occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now)}
+                                onChange={event => setOccurrenceCompleted(item.id, occurrence.id, event.target.checked)} />
+                              <span>{occurrenceLabel(occurrence, item.recurrence)}{occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now && ' (available when period starts)'}</span>
+                            </label>
+                          ))}
+                          {!item.occurrences.some(occurrence => !occurrence.completed) && <p className="meta">No incomplete occurrences.</p>}
+                          {occurrenceError?.itemId === item.id && <p className="alert" role="alert">{occurrenceError.message}</p>}
+                        </div>
+                      )}
                       <div className="card-actions">
                         {item.type !== 'action' && <button onClick={() => setCurrentId(item.id)}>View {plural[levels[levels.indexOf(item.type) + 1]].toLowerCase()}</button>}
-                        <button className="secondary" aria-label={`${item.type === 'action' ? 'Update' : 'Edit'} ${item.type}: ${item.title}`} onClick={() => openEditor(item)}>{item.type === 'action' ? 'Update action' : `Edit ${item.type}`}</button>
+                        <button className="secondary" aria-label={`Edit ${item.type}: ${item.title}`} onClick={() => openEditor(item)}>{item.type === 'action' ? 'Edit' : `Edit ${item.type}`}</button>
                       </div>
                     </article>
                   ))}
@@ -495,7 +515,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
               {editingItem.occurrences.map(occurrence => (
                 <label key={occurrence.id} className="check">
                   <input type="checkbox" checked={occurrence.completed} disabled={occurrenceSaving || (!occurrence.completed && occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now)}
-                    onChange={event => setOccurrenceCompleted(occurrence.id, event.target.checked)} />
+                    onChange={event => setOccurrenceCompleted(editingItem.id, occurrence.id, event.target.checked, true)} />
                   {occurrenceLabel(occurrence, editingItem.recurrence)}
                 </label>
               ))}

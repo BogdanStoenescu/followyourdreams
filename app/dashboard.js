@@ -16,10 +16,19 @@ export default function Dashboard({ items, onAddDream }) {
 
   return (
     <section className="dashboard">
-      <div className="dashboard-intro">
-        <p className="eyebrow">Your dashboard</p>
-        <h2>Your dreams, in motion</h2>
-        <p>See the big picture, then choose a dream to explore your plan.</p>
+      <div className="dashboard-hero">
+        <div className="dashboard-intro">
+          <p className="eyebrow">Your dashboard</p>
+          <h2>Your dreams, in motion</h2>
+          <p>See the big picture, then choose a dream to explore your plan.</p>
+        </div>
+        <div className="dashboard-video">
+          <p className="eyebrow">What is a dream?</p>
+          <video controls playsInline preload="metadata" width="1920" height="1080" aria-label="What is a dream?">
+            <source src="/what_is_a_dream.mp4" type="video/mp4" />
+            Your browser does not support video playback. <a href="/what_is_a_dream.mp4">Download the video</a>.
+          </video>
+        </div>
       </div>
       <div className="dashboard-stats" aria-label="Workspace overview">
         {categories.map(({ type, label }) => (

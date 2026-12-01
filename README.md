@@ -119,9 +119,10 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 
 ## Behavior
 
-- The dashboard summarizes totals and completed items at each level. Select a
-  dream to explore its hierarchy; add dreams directly from the dashboard. The
-  app title and **Home** link return to this overview.
+- The signed-in dashboard includes a playable **What is a dream?** video and
+  summarizes totals and completed items at each level. Select a dream to explore
+  its hierarchy; add dreams directly from the dashboard. The app title and
+  **Home** link return to this overview.
 - The separate **Tree view** shows all dreams in an indented hierarchy, with
   branches initially collapsed. Select an item with children to expand or
   collapse its branch, or select **Open** to view and edit that item.
@@ -148,8 +149,10 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   using the timezone of the device on which the recurrence was created.
   Hourly intervals measure elapsed hours; other intervals preserve local
   midnight across daylight-saving changes. Monthly intervals use the start
-  day, or the last day of shorter months. Complete occurrences individually
-  in **Update action**. Changing the goal dates or recurrence removes
+  day, or the last day of shorter months. The action card shows up to three
+  incomplete occurrences, including overdue ones, which can be completed
+  directly. Use **Edit** to see all occurrences or undo a completion.
+  Changing the goal dates or recurrence removes
   occurrences outside the new schedule, including completed occurrences.
   Unchanged occurrences retain their completion state.
 - Alternatively, recurring actions can have a flexible number of occurrences
