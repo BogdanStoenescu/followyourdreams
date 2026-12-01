@@ -95,7 +95,6 @@ button.tree-node-content:hover { color: #236a59; background: #f1f8f4; }
 .card-top { display: flex; justify-content: space-between; align-items: center; }
 .badge { border-radius: 999px; padding: .3rem .65rem; font-size: .75rem; font-weight: 700; text-transform: capitalize; background: #edf0ef; color: #53645d; }
 .badge.active { color: #216650; background: #e0f3e8; }
-.badge.blocked { color: #8e4c1b; background: #fff0dc; }
 .badge.done { color: #345b92; background: #e7effb; }
 .description { white-space: pre-wrap; overflow-wrap: anywhere; }
 .card h3 { overflow-wrap: anywhere; }
@@ -115,8 +114,8 @@ dialog { width: min(94vw, 600px); max-height: 90vh; border: 0; border-radius: 1r
 dialog::backdrop { background: #10251c88; }
 .dialog-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; }
 .dialog-heading h2 { font-size: 1.5rem; text-transform: capitalize; }
-.dependency-section { margin-top: 2rem; border-top: 1px solid #e0e9e5; }
-.dependencies { max-height: 12rem; overflow: auto; display: grid; gap: .6rem; }
+.editor-section { margin-top: 2rem; border-top: 1px solid #e0e9e5; }
+.occurrence-list { max-height: 12rem; overflow: auto; display: grid; gap: .6rem; }
 .alert { color: #9c2929; }
 .password-requirements { margin: 0; padding-left: 1.2rem; color: #9c2929; font-size: .85rem; }
 .password-valid { margin: 0; color: #216650; font-size: .85rem; }

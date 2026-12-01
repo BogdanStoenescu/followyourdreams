@@ -29,23 +29,11 @@ try {
     completed: Boolean(row.completed),
     created_at: row.created_at
   }));
-  const dependencies = db.prepare('SELECT item_id, prerequisite_id FROM dependencies').all().map(row => ({
-    user_id: userId,
-    item_id: row.item_id,
-    prerequisite_id: row.prerequisite_id
-  }));
-
   if (items.length) {
     const { error } = await supabase.from('items').upsert(items, { onConflict: 'id' });
     if (error) throw error;
   }
-  if (dependencies.length) {
-    const { error } = await supabase.from('dependencies').upsert(dependencies, {
-      onConflict: 'item_id,prerequisite_id'
-    });
-    if (error) throw error;
-  }
-  console.log(`Imported ${items.length} items and ${dependencies.length} dependencies.`);
+  console.log(`Imported ${items.length} items.`);
 } finally {
   db.close();
 }

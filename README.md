@@ -86,8 +86,8 @@ membership but cannot change it. This does not collect payments.
 
 ## Import existing SQLite data
 
-The original SQLite database is not changed or deleted. To import its items and
-dependencies into the account that will own them:
+The original SQLite database is not changed or deleted. To import its items
+into the account that will own them:
 
 1. Create/sign into that account in the app and copy its user ID from
    **Supabase Dashboard → Authentication → Users**.
@@ -97,7 +97,8 @@ dependencies into the account that will own them:
    - Optionally `DATABASE_PATH` if the SQLite file is not `data/app.sqlite`.
 3. Run `npm run import:sqlite`.
 
-The import preserves item IDs, dates, and dependencies and can be rerun. Keep
+The import preserves item IDs and dates and can be rerun. Prerequisite links
+in the original database are not imported. Keep
 the service-role key private and never add it to a `NEXT_PUBLIC_` variable.
 Remove it from `.env` after the import unless it is needed for account deletion.
 
@@ -130,18 +131,11 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   children's progress. A one-time action contributes 0% or 100%; a recurring
   action contributes its completed occurrence percentage. Children are equally
   weighted at each level, not globally weighted by action count.
-- A dream, objective or goal without children is **Draft**, even if it has
-  unfinished prerequisites. Otherwise, an item with an unfinished prerequisite
-  is **Blocked**. Actions without unfinished prerequisites are **Done** when
-  checked off, or when all recurring occurrences are checked off; otherwise
-  they are **Active**.
-- A parent without unfinished prerequisites is **Done** when all children are
-  done; it is **Blocked** when every child is done or blocked and at least one
-  is blocked; otherwise it is **Active**. Draft children can still be developed.
-- Dependencies can reference any item as long as the combined hierarchy and
-  dependency graph remains acyclic. A prerequisite is satisfied only when its
-  computed status is Done. A parent's prerequisite affects that parent's
-  status, not its children's ability to be completed.
+- A dream, objective or goal without children is **Draft**. An action is
+  **Done** when checked off, or when all its recurring occurrences are checked
+  off; otherwise it is **Active**.
+- A parent is **Done** when all its children are done; otherwise it is
+  **Active**. Draft children can still be developed.
 - Dreams, objectives, and goals require a due date when created or edited.
   They also require a start date, defaulting to the current local
   date, which cannot be after their due date. Existing undated items remain
@@ -156,5 +150,11 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   in **Update action**. Changing the goal dates or recurrence removes
   occurrences outside the new schedule, including completed occurrences.
   Unchanged occurrences retain their completion state.
+- Alternatively, recurring actions can have a flexible number of occurrences
+  per calendar week (Monday to Sunday) or month. Complete each occurrence on
+  any day in that period, after the goal has started. Partial periods use the
+  target multiplied by the fraction of days covered by the goal, rounded up.
+  Future periods cannot be completed early. Periods use the recurrence's saved
+  timezone and are synchronized when the goal dates or target change.
 - One-time action due dates are optional and informational. Reminders,
   collaboration and automated backups are not included.

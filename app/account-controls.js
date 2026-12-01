@@ -91,7 +91,7 @@ export default function AccountControls({ request, onSignOut, onDeleted }) {
         onCancel={event => { if (deleting) event.preventDefault(); }}
         onClose={() => { form.current?.reset(); setError(''); trigger.current?.focus(); }}>
         <h2 id="delete-account-title">Delete your account?</h2>
-        <p>This permanently deletes your account and all your dreams, objectives, goals, actions and dependencies. This cannot be undone.</p>
+        <p>This permanently deletes your account and all your dreams, objectives, goals and actions. This cannot be undone.</p>
         {error && <p className="alert" role="alert">{error}</p>}
         <form ref={form} onSubmit={deleteAccount}>
           <label>Current password <input name="password" type="password" autoComplete="current-password" required /></label>

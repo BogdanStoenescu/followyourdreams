@@ -1,34 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeItems, summarizeItems, validateDependencies, validateItemFields } from '../lib/item-domain.js';
+import { computeItems, summarizeItems, validateItemFields } from '../lib/item-domain.js';
 
 const item = (id, type, parent_id = null, completed = false) => ({
   id, type, parent_id, title: id, description: '', due_date: null,
   priority: 'medium', completed, created_at: '2026-01-01T00:00:00.000Z'
 });
 
-test('computes draft, blocked, completion, and weighted progress across the hierarchy', () => {
+test('computes draft, completion, and weighted progress across the hierarchy', () => {
   const rows = [
     item('dream', 'dream'),
     item('objective', 'objective', 'dream'),
     item('goal', 'goal', 'objective'),
     item('first', 'action', 'goal', true),
-    item('second', 'action', 'goal'),
-    item('other-dream', 'dream'),
-    item('other-objective', 'objective', 'other-dream'),
-    item('other-goal', 'goal', 'other-objective'),
-    item('prerequisite', 'action', 'other-goal')
+    item('second', 'action', 'goal')
   ];
-  let result = computeItems(rows, []);
+  const result = computeItems(rows);
   assert.equal(result.find(entry => entry.id === 'dream').status, 'active');
   assert.equal(result.find(entry => entry.id === 'dream').progress, 50);
 
-  result = computeItems(rows, [{ item_id: 'second', prerequisite_id: 'prerequisite' }]);
-  assert.equal(result.find(entry => entry.id === 'second').status, 'blocked');
-  assert.equal(result.find(entry => entry.id === 'goal').status, 'blocked');
-  assert.equal(result.find(entry => entry.id === 'dream').progress, 50);
-
-  assert.equal(computeItems([item('empty', 'dream')], [])[0].status, 'draft');
+  assert.equal(computeItems([item('empty', 'dream')])[0].status, 'draft');
 });
 
 test('summarizes totals and done items across all hierarchy levels', () => {
@@ -36,32 +27,24 @@ test('summarizes totals and done items across all hierarchy levels', () => {
     item('dream', 'dream'),
     item('objective', 'objective', 'dream'),
     item('goal', 'goal', 'objective'),
-    item('blocked', 'action', 'goal', true),
+    item('first', 'action', 'goal', true),
     item('done', 'action', 'goal', true),
     item('pending', 'action', 'goal')
-  ], [{ item_id: 'blocked', prerequisite_id: 'pending' }]);
+  ]);
   assert.deepEqual(summarizeItems(items), {
     dream: { total: 1, done: 0 },
     objective: { total: 1, done: 0 },
     goal: { total: 1, done: 0 },
-    action: { total: 3, done: 1 }
+    action: { total: 3, done: 2 }
   });
   assert.deepEqual(summarizeItems([]).action, { total: 0, done: 0 });
 });
 
-test('validates fields and rejects dependency cycles and duplicate IDs', () => {
+test('validates item fields', () => {
   assert.throws(() => validateItemFields({ title: ' ' }), /Title/);
   assert.throws(() => validateItemFields({ title: 'valid', dueDate: '2025-02-29' }), /valid/);
   assert.throws(() => validateItemFields({ title: 'valid', unknown: true }), /Invalid item fields/);
 
-  const items = [
-    { id: 'parent', parentId: null, dependencies: [] },
-    { id: 'child', parentId: 'parent', dependencies: [] },
-    { id: 'other', parentId: null, dependencies: [] }
-  ];
-  assert.throws(() => validateDependencies(items, 'child', ['parent']), /cycle/);
-  assert.throws(() => validateDependencies(items, 'parent', ['other', 'other']), /unique/);
-  assert.doesNotThrow(() => validateDependencies(items, 'parent', ['other']));
 });
 
 test('requires dates for hierarchy items and validates goal date order', () => {
@@ -105,10 +88,27 @@ test('requires a valid dream start date when created or edited', () => {
 test('validates recurrence settings for actions', () => {
   const recurrence = { interval: 3, unit: 'hour', timezone: 'Europe/Bucharest' };
   assert.deepEqual(validateItemFields({ type: 'action', title: 'Action', recurrence }).recurrence, recurrence);
+  for (const unit of ['week_target', 'month_target']) {
+    assert.equal(validateItemFields({ type: 'action', title: 'Action', recurrence: { ...recurrence, unit } }).recurrence.unit, unit);
+  }
   assert.throws(() => validateItemFields({ type: 'action', title: 'Action', recurrence: { ...recurrence, interval: 0 } }), /recurrence/);
   assert.throws(() => validateItemFields({ type: 'action', title: 'Action', recurrence: { ...recurrence, timezone: 'not/a-zone' } }), /timezone/);
   assert.throws(() => validateItemFields({ type: 'goal', title: 'Goal', startDate: '2026-01-01', dueDate: '2026-01-02', recurrence }), /recurrence/);
   assert.throws(() => validateItemFields({ recurrence, completed: true }, { type: 'action', title: 'Action' }), /individual occurrences/);
+});
+
+test('exposes flexible occurrence period and availability data', () => {
+  const rows = [
+    { ...item('recurring', 'action'), recurrence_interval: 3, recurrence_unit: 'week_target', recurrence_timezone: 'UTC' }
+  ];
+  const [recurring] = computeItems(rows, [{
+    id: 'one', item_id: 'recurring', scheduled_at: '2026-12-07T00:00:00Z', completed: false,
+    occurrence_number: 2, period_end: '2026-12-13', available_at: '2026-12-08T00:00:00Z'
+  }]);
+  assert.deepEqual(recurring.occurrences[0], {
+    id: 'one', scheduledAt: '2026-12-07T00:00:00Z', completed: false,
+    occurrenceNumber: 2, periodEnd: '2026-12-13', availableAt: '2026-12-08T00:00:00Z'
+  });
 });
 
 test('computes recurring action completion from individual occurrences', () => {
@@ -120,14 +120,11 @@ test('computes recurring action completion from individual occurrences', () => {
     { id: 'one', item_id: 'recurring', scheduled_at: '2026-01-01T00:00:00Z', completed: true },
     { id: 'two', item_id: 'recurring', scheduled_at: '2026-01-02T00:00:00Z', completed: false }
   ];
-  let items = computeItems(rows, [], occurrences);
+  let items = computeItems(rows, occurrences);
   assert.equal(items[1].status, 'active');
   assert.equal(items[1].progress, 50);
   assert.equal(items[0].progress, 50);
-  items = computeItems(rows, [], occurrences.map(entry => ({ ...entry, completed: true })));
+  items = computeItems(rows, occurrences.map(entry => ({ ...entry, completed: true })));
   assert.equal(items[1].status, 'done');
   assert.equal(items[0].status, 'done');
-  items = computeItems([...rows, item('other', 'action')], [{ item_id: 'recurring', prerequisite_id: 'other' }], occurrences);
-  assert.equal(items[1].status, 'blocked');
-  assert.equal(items[1].progress, 0);
 });

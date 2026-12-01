@@ -17,6 +17,24 @@ function localDate() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+function recurrenceLabel(recurrence) {
+  if (recurrence.unit === 'week_target' || recurrence.unit === 'month_target') {
+    return `${recurrence.interval} per ${recurrence.unit === 'week_target' ? 'week' : 'month'}`;
+  }
+  return `Every ${recurrence.interval} ${recurrence.unit}${recurrence.interval === 1 ? '' : 's'}`;
+}
+
+function occurrenceLabel(occurrence, recurrence) {
+  const date = new Intl.DateTimeFormat(undefined, { timeZone: recurrence.timezone, dateStyle: 'medium' });
+  if (occurrence.periodEnd) {
+    const end = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', dateStyle: 'medium' })
+      .format(new Date(`${occurrence.periodEnd}T00:00:00Z`));
+    return `${date.format(new Date(occurrence.scheduledAt))} – ${end} · Occurrence ${occurrence.occurrenceNumber}`;
+  }
+  return new Intl.DateTimeFormat(undefined, { timeZone: recurrence.timezone, dateStyle: 'medium', timeStyle: 'short' })
+    .format(new Date(occurrence.scheduledAt));
+}
+
 async function request(path, options = {}) {
   const response = await fetch(path, {
     ...options,
@@ -52,7 +70,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const [recurrenceInterval, setRecurrenceInterval] = useState('1');
   const [recurrenceUnit, setRecurrenceUnit] = useState('day');
   const [occurrenceSaving, setOccurrenceSaving] = useState(false);
-  const [dependencyIds, setDependencyIds] = useState([]);
+  const [now, setNow] = useState(() => Date.now());
   const dialog = useRef(null);
 
   async function refresh() {
@@ -93,6 +111,12 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const childType = activeParent ? levels[levels.indexOf(activeParent.type) + 1] : 'dream';
   const editingItem = items.find(item => item.id === editingId);
   const editorType = editingId ? editingItem?.type : childType;
+  const flexibleTarget = ['week_target', 'month_target'].includes(recurrenceUnit);
+  useEffect(() => {
+    if (!editingId || !['week_target', 'month_target'].includes(editingItem?.recurrence?.unit)) return;
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, [editingId, editingItem?.recurrence?.unit]);
   const chain = [];
   for (let item = activeParent; item; item = items.find(candidate => candidate.id === item.parentId)) {
     chain.unshift(item);
@@ -162,6 +186,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   }
 
   function openEditor(item = null) {
+    setNow(Date.now());
     setEditingId(item?.id ?? null);
     setEditorMessage('');
     setForm({
@@ -172,7 +197,6 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
       priority: item?.priority ?? 'medium',
       completed: item?.completed ?? false
     });
-    setDependencyIds(item?.dependencies ?? []);
     setRecurrenceEnabled(!!item?.recurrence);
     setRecurrenceInterval(String(item?.recurrence?.interval ?? 1));
     setRecurrenceUnit(item?.recurrence?.unit ?? 'day');
@@ -237,21 +261,6 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
       setEditorMessage(error.message);
     } finally {
       setOccurrenceSaving(false);
-    }
-  }
-
-  async function saveDependencies(event) {
-    event.preventDefault();
-    setEditorMessage('');
-    try {
-      await request(`/api/items/${editingId}/dependencies`, {
-        method: 'PUT',
-        body: JSON.stringify({ ids: dependencyIds })
-      });
-      dialog.current?.close();
-      await refresh();
-    } catch (error) {
-      setEditorMessage(error.message);
     }
   }
 
@@ -416,7 +425,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                   <h3>{item.title}</h3>
                   {item.description && <p className="description">{item.description}</p>}
                   <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
-                  <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}` : ''}{item.recurrence ? ` · Every ${item.recurrence.interval} ${item.recurrence.unit}${item.recurrence.interval === 1 ? '' : 's'}` : ''}</p>
+                  <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}` : ''}{item.recurrence ? ` · ${recurrenceLabel(item.recurrence)}` : ''}</p>
                   <div className="card-actions">
                     {item.type !== 'action' && <button onClick={() => setCurrentId(item.id)}>View {plural[levels[levels.indexOf(item.type) + 1]].toLowerCase()}</button>}
                     <button className="secondary" onClick={() => openEditor(item)}>{item.type === 'action' ? 'Update action' : 'Edit'}</button>
@@ -443,10 +452,10 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
               {recurrenceEnabled && (
                 <>
                   <div className="form-row">
-                    <label>Repeat every <input type="number" min="1" max="100000" step="1" required value={recurrenceInterval} onChange={event => setRecurrenceInterval(event.target.value)} /></label>
-                    <label>Interval <select value={recurrenceUnit} onChange={event => setRecurrenceUnit(event.target.value)}><option value="hour">Hours</option><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option></select></label>
+                    <label>{flexibleTarget ? 'Number of occurrences' : 'Repeat every'} <input type="number" min="1" max="100000" step="1" required value={recurrenceInterval} onChange={event => setRecurrenceInterval(event.target.value)} /></label>
+                    <label>Schedule <select value={recurrenceUnit} onChange={event => setRecurrenceUnit(event.target.value)}><option value="hour">Hours</option><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option><option value="week_target">Times per week (flexible)</option><option value="month_target">Times per month (flexible)</option></select></label>
                   </div>
-                  <p className="meta">Occurrences start at midnight on the goal start date and continue through its due date, in {editingItem?.recurrence?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
+                  <p className="meta">{flexibleTarget ? 'Complete occurrences on any day within each period. Partial periods are prorated and rounded up; weeks start Monday.' : 'Occurrences start at midnight on the goal start date and continue through its due date.'} Timezone: {editingItem?.recurrence?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
                 </>
               )}
             </>
@@ -460,40 +469,18 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
           <button>Save details</button>
         </form>
         {editingItem?.recurrence && (
-          <section className="dependency-section">
+          <section className="editor-section">
             <h3>Occurrences</h3>
-            <p>Complete each occurrence separately. Times are shown in {editingItem.recurrence.timezone}.</p>
-            <div className="dependencies">
+            <p>Complete each occurrence separately. Dates and times are shown in {editingItem.recurrence.timezone}.</p>
+            <div className="occurrence-list">
               {editingItem.occurrences.map(occurrence => (
                 <label key={occurrence.id} className="check">
-                  <input type="checkbox" checked={occurrence.completed} disabled={occurrenceSaving}
+                  <input type="checkbox" checked={occurrence.completed} disabled={occurrenceSaving || (!occurrence.completed && occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now)}
                     onChange={event => setOccurrenceCompleted(occurrence.id, event.target.checked)} />
-                  {new Intl.DateTimeFormat(undefined, { timeZone: editingItem.recurrence.timezone, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(occurrence.scheduledAt))}
+                  {occurrenceLabel(occurrence, editingItem.recurrence)}
                 </label>
               ))}
             </div>
-          </section>
-        )}
-        {editingId && (
-          <section className="dependency-section">
-            <h3>Prerequisites</h3>
-            <p>Choose items that must be done before this item can be done. Changes are saved separately.</p>
-            <form onSubmit={saveDependencies}>
-              <div className="dependencies">
-                {items.filter(item => item.id !== editingId).map(item => (
-                  <label key={item.id} className="check">
-                    <input type="checkbox" checked={dependencyIds.includes(item.id)} onChange={event => {
-                      setDependencyIds(event.target.checked
-                        ? [...dependencyIds, item.id]
-                        : dependencyIds.filter(id => id !== item.id));
-                    }} />
-                    {item.title} ({item.type}, {item.status})
-                  </label>
-                ))}
-                {items.length < 2 && <p className="meta">No other items available.</p>}
-              </div>
-              <button type="submit" className="secondary">Save prerequisites</button>
-            </form>
           </section>
         )}
         {editingId && <button className="danger" onClick={deleteItem}>Delete item</button>}

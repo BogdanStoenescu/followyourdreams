@@ -23,6 +23,12 @@ test('reports the database dream limit without exposing unrelated database error
   assert.equal(getApiErrorDetails({ code: 'P0001', message: 'Another error' }).status, 500);
 });
 
+test('reports attempts to complete future flexible occurrences', () => {
+  assert.deepEqual(getApiErrorDetails({
+    code: 'P0001', message: 'This occurrence cannot be completed before its period starts'
+  }), { message: 'This occurrence cannot be completed before its period starts.', status: 409 });
+});
+
 test('requires a signup password with eight characters, a letter, a number and a special character', () => {
   assert.deepEqual(getPasswordErrors('abc12!'), ['Use at least 8 characters.']);
   assert.deepEqual(getPasswordErrors('abcdefgh'), ['Include at least one number.', 'Include at least one special character.']);
