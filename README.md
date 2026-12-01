@@ -119,6 +119,8 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 
 ## Behavior
 
+- The signed-out page includes a playable **Crafting your dream into reality**
+  video alongside the sign-in and sign-up form.
 - The signed-in dashboard includes a playable **What is a dream?** video and
   summarizes totals and completed items at each level. Select a dream to explore
   its hierarchy; add dreams directly from the dashboard. The app title and

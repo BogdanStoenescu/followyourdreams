@@ -54,11 +54,15 @@ button.account-menu-trigger:hover, button.account-menu-trigger[aria-expanded="tr
 .breadcrumb:not(:last-child)::after { content: ' /'; color: #9aaba5; }
 .breadcrumbs { display: flex; flex-wrap: wrap; }
 .eyebrow { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #568174; }
+.welcome { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); grid-template-areas: 'intro video' 'form video'; grid-template-rows: auto 1fr; gap: 0 2rem; align-items: start; }
+.welcome .intro { grid-area: intro; }
+.welcome form { grid-area: form; width: 100%; }
+.welcome-video { grid-area: video; padding: 1.5rem; border: 1px solid #c8ded3; border-radius: 1rem; background: #eaf5ee; }
 .dashboard-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 2rem; margin-bottom: 1.8rem; padding: 1.8rem; border: 1px solid #c8ded3; border-radius: 1rem; background: #eaf5ee; }
 .dashboard-intro h2 { margin-top: .5rem; }
 .dashboard-intro > p:last-child { margin-bottom: 0; }
-.dashboard-video .eyebrow { margin-bottom: .6rem; }
-.dashboard-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: .7rem; background: #17283a; }
+.dashboard-video .eyebrow, .welcome-video .eyebrow { margin-bottom: .6rem; }
+.dashboard-video video, .welcome-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: .7rem; background: #17283a; }
 .dashboard-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
 .dashboard-stat { padding: 1.15rem 1.25rem; border: 1px solid #e0e9e5; border-radius: 1rem; background: #fff; }
 .dashboard-stat p { margin: 0; color: #586a70; font-size: .9rem; font-weight: 600; }
@@ -140,5 +144,5 @@ dialog::backdrop { background: #10251c88; }
 .password-valid { margin: 0; color: #216650; font-size: .85rem; }
 .password-feedback { margin: 0; font-size: .85rem; }
 @media (max-width: 520px) { .section-heading, .current-item-heading, .children-heading { align-items: flex-start; flex-direction: column; } .form-row { grid-template-columns: 1fr; } .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .dashboard-hero { grid-template-columns: 1fr; gap: 1.2rem; padding: 1.2rem; } }
+@media (max-width: 700px) { .dashboard-hero { grid-template-columns: 1fr; gap: 1.2rem; padding: 1.2rem; } .welcome { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'form' 'video'; grid-template-rows: auto; gap: 0; } .welcome-video { margin-top: 1.5rem; padding: 1.2rem; } }
 @media (max-width: 520px) { header { align-items: flex-start; } .workspace-header-actions { gap: .25rem; } .workspace-navigation { order: 1; } }

@@ -342,7 +342,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         {message && <p className="alert" role="alert">{message}</p>}
         {accountNotice && <p role="status">{accountNotice}</p>}
         {authState === 'signed-out' ? (
-          <section>
+          <section className="welcome">
             <div className="intro"><h2>{isSigningUp ? 'Create your account' : 'Welcome back'}</h2><p>{isSigningUp ? 'Sign up to start turning your dreams into a plan.' : 'Sign in to turn your dreams into a plan.'}</p></div>
             <form className="panel narrow" onSubmit={signIn}>
               <label>Email <input name="email" type="email" autoComplete="email" required /></label>
@@ -393,6 +393,13 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                 {isSigningUp ? 'I already have an account' : 'Create an account'}
               </button>
             </form>
+            <div className="welcome-video">
+              <p className="eyebrow">Crafting your dream into reality</p>
+              <video controls playsInline preload="metadata" width="1920" height="1080" aria-label="Crafting your dream into reality">
+                <source src="/crafting_your_dream_into_reality.mp4" type="video/mp4" />
+                Your browser does not support video playback. <a href="/crafting_your_dream_into_reality.mp4">Download the video</a>.
+              </video>
+            </div>
           </section>
         ) : treeView ? (
           <TreeDashboard items={items} />
