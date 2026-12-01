@@ -79,7 +79,17 @@ test('requires dates for hierarchy items and validates goal date order', () => {
     type: 'dream', title: 'Old dream', dueDate: null
   }), /Due date is required/);
   assert.doesNotThrow(() => validateItemFields({ type: 'action', title: 'Action' }));
-  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', startDate: '2026-12-01' }), /Only dreams and goals/);
+  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', startDate: '2026-12-01' }), /Only dreams, objectives and goals/);
+});
+
+test('requires a valid objective start date when created or edited', () => {
+  const objective = { type: 'objective', title: 'Objective', dueDate: '2026-12-10' };
+  assert.throws(() => validateItemFields(objective), /Objective start date is required/);
+  assert.throws(() => validateItemFields({ ...objective, startDate: '2026-12-11' }), /start date must not be after/);
+  assert.equal(validateItemFields({ ...objective, startDate: '2026-12-01' }).startDate, '2026-12-01');
+  assert.throws(() => validateItemFields({ title: 'Old objective' }, {
+    ...objective, startDate: null
+  }), /Objective start date is required/);
 });
 
 test('requires a valid dream start date when created or edited', () => {

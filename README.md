@@ -143,7 +143,7 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   computed status is Done. A parent's prerequisite affects that parent's
   status, not its children's ability to be completed.
 - Dreams, objectives, and goals require a due date when created or edited.
-  Dreams and goals also require a start date, defaulting to the current local
+  They also require a start date, defaulting to the current local
   date, which cannot be after their due date. Existing undated items remain
   available until edited. Choosing a past start date for a dream asks for
   confirmation.

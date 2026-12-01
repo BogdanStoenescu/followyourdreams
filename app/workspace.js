@@ -187,7 +187,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     if (itemType === 'dream' && data.startDate < localDate() &&
         data.startDate !== editingItem?.startDate &&
         !window.confirm('Are you sure the start date is in the past?')) return;
-    if (itemType !== 'goal' && itemType !== 'dream') delete data.startDate;
+    if (!['dream', 'objective', 'goal'].includes(itemType)) delete data.startDate;
     if (itemType === 'action') {
       data.recurrence = recurrenceEnabled ? {
         interval: Number(recurrenceInterval),
@@ -435,7 +435,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         <form onSubmit={saveItem}>
           <label>Title <input maxLength="200" required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
           <label>Description <textarea maxLength="5000" rows="3" value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
-          {(editorType === 'dream' || editorType === 'goal') &&
+          {['dream', 'objective', 'goal'].includes(editorType) &&
             <label>Start date <input type="date" required value={form.startDate ?? ''} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>}
           {editorType === 'action' && (
             <>
