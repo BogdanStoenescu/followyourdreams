@@ -54,6 +54,7 @@ async function request(path, options = {}) {
 export default function Workspace({ initialDreamId = null, initialItemId = null, treeView = false }) {
   const router = useRouter();
   const [items, setItems] = useState([]);
+  const [membership, setMembership] = useState(null);
   const [currentId, setCurrentId] = useState(initialItemId ?? initialDreamId);
   const [editingId, setEditingId] = useState(null);
   const [authState, setAuthState] = useState('loading');
@@ -69,6 +70,9 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const [recurrenceEnabled, setRecurrenceEnabled] = useState(false);
   const [recurrenceInterval, setRecurrenceInterval] = useState('1');
   const [recurrenceUnit, setRecurrenceUnit] = useState('day');
+  const [dueTime, setDueTime] = useState('');
+  const [dueTimezone, setDueTimezone] = useState('');
+  const [reminderDays, setReminderDays] = useState('');
   const [occurrenceSaving, setOccurrenceSaving] = useState(false);
   const [occurrenceError, setOccurrenceError] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -76,14 +80,16 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
 
   async function refresh() {
     try {
-      const result = await request('/api/items');
+      const [result, account] = await Promise.all([request('/api/items'), request('/api/auth/membership')]);
       setItems(result);
+      setMembership(account.membership);
       setAuthState('signed-in');
       setMessage('');
     } catch (error) {
       if (error.status === 401) {
         setAuthState('signed-out');
         setItems([]);
+        setMembership(null);
       } else {
         setAuthState('database-pending');
         setMessage(error.message);
@@ -114,6 +120,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const editorType = editingId ? editingItem?.type : childType;
   const childItems = items.filter(item => item.parentId === currentId);
   const flexibleTarget = ['week_target', 'month_target'].includes(recurrenceUnit);
+  const canSetReminders = membership === 'paid' || membership === 'admin';
   const hasFlexibleOccurrences = childItems.some(item => ['week_target', 'month_target'].includes(item.recurrence?.unit)) ||
     (editingId && ['week_target', 'month_target'].includes(editingItem?.recurrence?.unit));
   useEffect(() => {
@@ -175,6 +182,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
       setCurrentId(null);
       setAuthState('signed-out');
       setItems([]);
+      setMembership(null);
       if (initialDreamId || initialItemId) router.push('/');
     } catch (error) {
       setMessage(error.message);
@@ -183,6 +191,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
 
   function accountDeleted(warning) {
     setItems([]);
+    setMembership(null);
     setCurrentId(null);
     setIsSigningUp(false);
     setMessage('');
@@ -205,6 +214,9 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     setRecurrenceEnabled(!!item?.recurrence);
     setRecurrenceInterval(String(item?.recurrence?.interval ?? 1));
     setRecurrenceUnit(item?.recurrence?.unit ?? 'day');
+    setDueTime(item?.dueTime ?? '');
+    setDueTimezone(item?.dueTimezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+    setReminderDays(item?.reminderDays ? String(item.reminderDays) : '');
     dialog.current?.showModal();
   }
 
@@ -218,6 +230,9 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         !window.confirm('Are you sure the start date is in the past?')) return;
     if (!['dream', 'objective', 'goal'].includes(itemType)) delete data.startDate;
     if (itemType === 'action') {
+      data.dueTime = recurrenceEnabled ? null : dueTime || null;
+      data.dueTimezone = recurrenceEnabled || !dueTime ? null : dueTimezone;
+      data.reminderDays = reminderDays ? Number(reminderDays) : null;
       data.recurrence = recurrenceEnabled ? {
         interval: Number(recurrenceInterval),
         unit: recurrenceUnit,
@@ -380,7 +395,9 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                 <input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} />
                 Show password
               </label>
-              {!isSigningUp && <Link href="/auth/forgot-password">Forgot password?</Link>}
+              {isSigningUp ? (
+                <p className="signup-help">Already have an account? Sign in below or <Link href="/auth/forgot-password">reset your password</Link>.</p>
+              ) : <Link href="/auth/forgot-password">Forgot password?</Link>}
               <button>{isSigningUp ? 'Create account' : 'Sign in'}</button>
               <button type="button" className="secondary" onClick={() => {
                 setIsSigningUp(!isSigningUp);
@@ -448,7 +465,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                       <h3>{item.title}</h3>
                       {item.description && <p className="description">{item.description}</p>}
                       <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
-                      <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}` : ''}{item.recurrence ? ` · ${recurrenceLabel(item.recurrence)}` : ''}</p>
+                      <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}${item.dueTime ? ` ${item.dueTime} (${item.dueTimezone})` : ''}` : ''}{item.recurrence ? ` · ${recurrenceLabel(item.recurrence)}` : ''}</p>
                       {item.recurrence && (
                         <div className="card-occurrences">
                           <h4>Next incomplete occurrences</h4>
@@ -507,9 +524,28 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
             </>
           )}
           <div className="form-row">
-            {!(editorType === 'action' && recurrenceEnabled) && <label>Due date <input type="date" required={editorType !== 'action'} value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} /></label>}
+            {!(editorType === 'action' && recurrenceEnabled) && <label>Due date <input type="date" required={editorType !== 'action' || !!dueTime || !!reminderDays} value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} /></label>}
             <label>Priority <select value={form.priority} onChange={event => setForm({ ...form, priority: event.target.value })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
           </div>
+          {editorType === 'action' && (
+            <>
+              {!recurrenceEnabled && (
+                <label>Due time (optional) <input type="time" required={!!reminderDays} value={dueTime} onChange={event => setDueTime(event.target.value)} />
+                  <span className="meta">Timezone: {dueTimezone}</span>
+                </label>
+              )}
+              <label>Email reminder
+                <select value={reminderDays} onChange={event => setReminderDays(event.target.value)}>
+                  <option value="">None</option>
+                  <option value="1" disabled={!canSetReminders || (recurrenceEnabled && flexibleTarget)}>1 day before</option>
+                  <option value="7" disabled={!canSetReminders || (recurrenceEnabled && flexibleTarget)}>1 week before</option>
+                </select>
+              </label>
+              {!canSetReminders && <p className="meta">Reminders are available to paid and admin accounts.{editingItem?.reminderDays ? ' This reminder is paused until your membership is upgraded.' : ''}</p>}
+              {recurrenceEnabled && flexibleTarget && <p className="meta">Reminders are not available for flexible weekly or monthly targets. Select None to save.</p>}
+              {recurrenceEnabled && !flexibleTarget && <p className="meta">A separate email is sent before each incomplete occurrence.</p>}
+            </>
+          )}
           {editingId && editorType === 'action' && !recurrenceEnabled &&
             <label className="check"><input type="checkbox" checked={form.completed} onChange={event => setForm({ ...form, completed: event.target.checked })} /> Completed</label>}
           <button>Save details</button>

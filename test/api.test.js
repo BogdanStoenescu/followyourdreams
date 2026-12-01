@@ -23,6 +23,12 @@ test('reports the database dream limit without exposing unrelated database error
   assert.equal(getApiErrorDetails({ code: 'P0001', message: 'Another error' }).status, 500);
 });
 
+test('reports the paid membership requirement for reminders', () => {
+  assert.deepEqual(getApiErrorDetails({
+    code: 'P0001', message: 'Only paid or admin accounts can set reminders'
+  }), { message: 'Only paid or admin accounts can set reminders.', status: 403 });
+});
+
 test('reports attempts to complete future flexible occurrences', () => {
   assert.deepEqual(getApiErrorDetails({
     code: 'P0001', message: 'This occurrence cannot be completed before its period starts'

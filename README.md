@@ -26,7 +26,9 @@ Requires Node.js 22.13 or newer.
 
 Open http://localhost:3000 and create an account. If email confirmation is
 enabled in Supabase Auth, registration opens a check-email page; confirm the
-address before signing in.
+address before signing in. For privacy, signup does not confirm whether an
+email address is already registered; the page also offers sign-in and password
+reset options.
 New passwords must be at least 8 characters and contain a letter, a number,
 and a special character. The password must be repeated when registering;
 existing users can continue signing in with their current passwords.
@@ -83,6 +85,81 @@ where user_id = '<USER_ID>';
 Use `free`, `paid`, or `admin` as the membership value. Only a privileged
 database administrator can change memberships; users can read their own
 membership but cannot change it. This does not collect payments.
+
+## Email reminders
+
+Paid and admin accounts can set a reminder for one or seven days before an
+action's due time (24 or 168 elapsed hours). One-time actions need a date, minute-precision time and
+timezone; interval recurrences use each occurrence's scheduled time and
+recurrence timezone. Flexible weekly/monthly targets cannot have reminders.
+Downgrading pauses existing reminders without deleting them; upgrading resumes
+eligible reminders. Free accounts can remove a paused reminder, but cannot
+set or change one. Only verified account email addresses receive reminders.
+
+The migration must be applied manually before enabling this feature. Verify
+your sending domain in Resend, including the DNS records Resend provides, and
+wait until its dashboard reports it verified. Set these **server-only** app
+environment variables (never `NEXT_PUBLIC_`):
+
+- `SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_SUPABASE_URL` for the same project.
+- `RESEND_API_KEY` and `REMINDER_FROM_EMAIL` (a sender on the verified domain).
+- `REMINDER_SCHEDULER_SECRET`: a randomly generated secret of at least 32
+  bytes, distinct from other keys.
+
+Redeploy after setting these values. The private endpoint is
+`POST /api/reminders/run`, authenticated by `Authorization: Bearer <secret>`.
+Do not invoke it from browser code or expose its token. Only this endpoint
+uses the Resend API: Supabase Auth remains responsible for signup, recovery and
+other authentication emails. To send those through Resend as well, configure
+**Supabase Dashboard → Authentication → SMTP Settings** with Resend's SMTP
+host `smtp.resend.com`, port `465` (or `587`), username `resend`, a Resend API
+key as password, and a sender on the verified domain. Follow the current Resend
+and Supabase dashboard instructions and test Auth emails separately.
+
+### Schedule and monitoring
+
+Enable the Supabase `pg_cron` and `pg_net` extensions. In Supabase Vault,
+create secrets named `reminder_endpoint_url` (the full HTTPS URL ending in
+`/api/reminders/run`) and `reminder_scheduler_secret` (the exact same secret
+as the app). Use the Vault dashboard or another secure provisioning method;
+do not put secret values in migration files, source control or shared SQL
+history. Then run this **once** in the SQL Editor:
+
+```sql
+select cron.schedule('reminder-delivery', '* * * *', $job$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'reminder_endpoint_url'),
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'reminder_scheduler_secret')
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 55000
+  );
+$job$);
+```
+
+Use unique Vault secret names. To change the schedule, first run
+`select cron.unschedule('reminder-delivery');` and schedule it again. Rotate
+the app and Vault secrets together. Restrict Vault, Cron and pg_net access to
+administrators; the request contains a bearer secret. Monitor Cron job runs
+and pg_net HTTP responses (`net._http_response`) for failures, and alert on
+non-2xx responses. A 503 is a delivery/configuration failure, not success.
+
+Each invocation processes at most two emails, so provision and monitor for
+your load. Reminders are attempted from their lead time until shortly before
+the due time; a late scheduler, unverified address or prolonged outage can
+mean no email. The database rechecks completion, due time, membership and
+recipient immediately before sending, but changes racing an in-flight network
+request cannot be recalled. Provider acceptance is not proof of inbox delivery.
+Retries use a stable Resend idempotency key and frozen recipient, title and
+due time; changing the sender during a pending retry can make Resend reject
+the changed payload. Ambiguous attempts are never retried after 23 hours, within Resend's 24-hour
+idempotency window. They may require operator investigation and can be missed.
+Do not manually replay an ambiguous send after that window. Application and
+database clocks should be synchronized. Delivery records and their frozen
+recipient/title remain in the database until their item or account is deleted;
+restrict service-role access and database backups accordingly.
 
 ## Import existing SQLite data
 
@@ -163,5 +240,5 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   target multiplied by the fraction of days covered by the goal, rounded up.
   Future periods cannot be completed early. Periods use the recurrence's saved
   timezone and are synchronized when the goal dates or target change.
-- One-time action due dates are optional and informational. Reminders,
-  collaboration and automated backups are not included.
+- One-time action due dates are optional. Collaboration and automated backups
+  are not included.

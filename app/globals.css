@@ -143,6 +143,7 @@ dialog::backdrop { background: #10251c88; }
 .password-requirements { margin: 0; padding-left: 1.2rem; color: #9c2929; font-size: .85rem; }
 .password-valid { margin: 0; color: #216650; font-size: .85rem; }
 .password-feedback { margin: 0; font-size: .85rem; }
+.signup-help { margin: 0; font-size: .9rem; }
 @media (max-width: 520px) { .section-heading, .current-item-heading, .children-heading { align-items: flex-start; flex-direction: column; } .form-row { grid-template-columns: 1fr; } .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .dashboard-hero { grid-template-columns: 1fr; gap: 1.2rem; padding: 1.2rem; } .welcome { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'intro' 'form' 'video'; grid-template-rows: auto; gap: 0; } .welcome-video { margin-top: 1.5rem; padding: 1.2rem; } }
 @media (max-width: 520px) { header { align-items: flex-start; } .workspace-header-actions { gap: .25rem; } .workspace-navigation { order: 1; } }

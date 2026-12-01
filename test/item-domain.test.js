@@ -97,6 +97,23 @@ test('validates recurrence settings for actions', () => {
   assert.throws(() => validateItemFields({ recurrence, completed: true }, { type: 'action', title: 'Action' }), /individual occurrences/);
 });
 
+test('validates one-time and recurring reminder schedules', () => {
+  const action = { type: 'action', title: 'Action', dueDate: '2027-01-03', dueTime: '09:30', dueTimezone: 'Europe/Bucharest', reminderDays: 1 };
+  assert.equal(validateItemFields(action).reminderDays, 1);
+  assert.equal(validateItemFields({ title: 'Updated' }, action).dueTime, '09:30');
+  assert.throws(() => validateItemFields({ ...action, dueTime: '25:30' }), /Due time/);
+  assert.throws(() => validateItemFields({ ...action, dueTime: false }), /Due time/);
+  assert.throws(() => validateItemFields({ ...action, dueDate: null }), /due date/);
+  assert.throws(() => validateItemFields({ ...action, dueTimezone: 'invalid' }), /timezone/);
+  assert.throws(() => validateItemFields({ ...action, reminderDays: 2 }), /1 day or 1 week/);
+  assert.throws(() => validateItemFields({ ...action, reminderDays: '1' }), /1 day or 1 week/);
+  assert.throws(() => validateItemFields({ ...action, dueTime: null, dueTimezone: null }), /Reminders require/);
+  const recurrence = { interval: 1, unit: 'day', timezone: 'UTC' };
+  assert.equal(validateItemFields({ type: 'action', title: 'Repeat', recurrence, reminderDays: 7 }).reminderDays, 7);
+  assert.throws(() => validateItemFields({ type: 'action', title: 'Repeat', recurrence: { ...recurrence, unit: 'week_target' }, reminderDays: 1 }), /non-flexible/);
+  assert.throws(() => validateItemFields({ type: 'dream', title: 'Dream', startDate: '2027-01-01', dueDate: '2027-01-03', reminderDays: 1 }), /Only actions/);
+});
+
 test('exposes flexible occurrence period and availability data', () => {
   const rows = [
     { ...item('recurring', 'action'), recurrence_interval: 3, recurrence_unit: 'week_target', recurrence_timezone: 'UTC' }
