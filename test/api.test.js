@@ -8,6 +8,7 @@ test('reports an uninitialized Supabase schema without hiding the next step', ()
     message: 'The app database is not initialized. Run the Supabase migration, then retry.',
     status: 503
   });
+  assert.equal(getApiErrorDetails({ code: '42703' }).status, 503);
 });
 
 test('treats a missing auth session as signed out, not as a server failure', () => {

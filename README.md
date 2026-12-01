@@ -104,12 +104,14 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 - Each dream contains objectives, each objective contains goals, and each goal
   contains actions. Deleting an item deletes its descendants.
 - Only actions are checked off directly. Progress is the average of immediate
-  children's progress; each action contributes 0% or 100%. Children are equally
+  children's progress. A one-time action contributes 0% or 100%; a recurring
+  action contributes its completed occurrence percentage. Children are equally
   weighted at each level, not globally weighted by action count.
 - A dream, objective or goal without children is **Draft**, even if it has
   unfinished prerequisites. Otherwise, an item with an unfinished prerequisite
   is **Blocked**. Actions without unfinished prerequisites are **Done** when
-  checked off, otherwise **Active**.
+  checked off, or when all recurring occurrences are checked off; otherwise
+  they are **Active**.
 - A parent without unfinished prerequisites is **Done** when all children are
   done; it is **Blocked** when every child is done or blocked and at least one
   is blocked; otherwise it is **Active**. Draft children can still be developed.
@@ -118,7 +120,17 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   computed status is Done. A parent's prerequisite affects that parent's
   status, not its children's ability to be completed.
 - Dreams, objectives, and goals require a due date when created or edited.
-  Goals also require a start date, which cannot be after their due date.
-  Existing undated items remain available until edited. Action due dates are
-  optional and informational. Reminders, collaboration and automated backups
-  are not included.
+  Dreams and goals also require a start date, defaulting to the current local
+  date, which cannot be after their due date. Existing undated items remain
+  available until edited.
+- A recurring action repeats every chosen number of hours, days, weeks or
+  months from midnight on its goal's start date through the goal's due date,
+  using the timezone of the device on which the recurrence was created.
+  Hourly intervals measure elapsed hours; other intervals preserve local
+  midnight across daylight-saving changes. Monthly intervals use the start
+  day, or the last day of shorter months. Complete occurrences individually
+  in **Update action**. Changing the goal dates or recurrence removes
+  occurrences outside the new schedule, including completed occurrences.
+  Unchanged occurrences retain their completion state.
+- One-time action due dates are optional and informational. Reminders,
+  collaboration and automated backups are not included.

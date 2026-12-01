@@ -79,5 +79,45 @@ test('requires dates for hierarchy items and validates goal date order', () => {
     type: 'dream', title: 'Old dream', dueDate: null
   }), /Due date is required/);
   assert.doesNotThrow(() => validateItemFields({ type: 'action', title: 'Action' }));
-  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', startDate: '2026-12-01' }), /Only goals/);
+  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', startDate: '2026-12-01' }), /Only dreams and goals/);
+});
+
+test('requires a valid dream start date when created or edited', () => {
+  const dream = { type: 'dream', title: 'Dream', dueDate: '2026-12-10' };
+  assert.throws(() => validateItemFields(dream), /Dream start date is required/);
+  assert.throws(() => validateItemFields({ ...dream, startDate: '2026-12-11' }), /start date must not be after/);
+  assert.equal(validateItemFields({ ...dream, startDate: '2026-12-01' }).startDate, '2026-12-01');
+  assert.throws(() => validateItemFields({ title: 'Old dream' }, {
+    ...dream, startDate: null
+  }), /Dream start date is required/);
+});
+
+test('validates recurrence settings for actions', () => {
+  const recurrence = { interval: 3, unit: 'hour', timezone: 'Europe/Bucharest' };
+  assert.deepEqual(validateItemFields({ type: 'action', title: 'Action', recurrence }).recurrence, recurrence);
+  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', recurrence: { ...recurrence, interval: 0 } }), /recurrence/);
+  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', recurrence: { ...recurrence, timezone: 'not/a-zone' } }), /timezone/);
+  assert.throws(() => validateItemFields({ type: 'goal', title: 'Goal', startDate: '2026-01-01', dueDate: '2026-01-02', recurrence }), /recurrence/);
+  assert.throws(() => validateItemFields({ recurrence, completed: true }, { type: 'action', title: 'Action' }), /individual occurrences/);
+});
+
+test('computes recurring action completion from individual occurrences', () => {
+  const rows = [
+    item('goal', 'goal'),
+    { ...item('recurring', 'action', 'goal'), recurrence_interval: 1, recurrence_unit: 'day', recurrence_timezone: 'UTC' }
+  ];
+  const occurrences = [
+    { id: 'one', item_id: 'recurring', scheduled_at: '2026-01-01T00:00:00Z', completed: true },
+    { id: 'two', item_id: 'recurring', scheduled_at: '2026-01-02T00:00:00Z', completed: false }
+  ];
+  let items = computeItems(rows, [], occurrences);
+  assert.equal(items[1].status, 'active');
+  assert.equal(items[1].progress, 50);
+  assert.equal(items[0].progress, 50);
+  items = computeItems(rows, [], occurrences.map(entry => ({ ...entry, completed: true })));
+  assert.equal(items[1].status, 'done');
+  assert.equal(items[0].status, 'done');
+  items = computeItems([...rows, item('other', 'action')], [{ item_id: 'recurring', prerequisite_id: 'other' }], occurrences);
+  assert.equal(items[1].status, 'blocked');
+  assert.equal(items[1].progress, 0);
 });
