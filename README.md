@@ -207,7 +207,8 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   branches initially collapsed. Select an item with children to expand or
   collapse its branch, or select **Open** to view and edit that item.
 - Each dream contains objectives, each objective contains goals, and each goal
-  contains actions. The current item is shown separately from its children;
+  contains actions. Select a child card to open its page, or use **Back to**
+  and the hierarchy breadcrumbs to return to a parent. The current item is shown separately from its children;
   edit buttons and dialogs identify the item being changed. Deleting an item
   deletes its descendants.
 - Only actions are marked directly. One-time actions and individual recurring

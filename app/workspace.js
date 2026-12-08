@@ -13,6 +13,10 @@ import TreeDashboard from './tree-dashboard.js';
 const levels = ['dream', 'objective', 'goal', 'action'];
 const plural = { dream: 'Dreams', objective: 'Objectives', goal: 'Goals', action: 'Actions' };
 
+function itemPath(item) {
+  return `/${item.type === 'dream' ? 'dreams' : 'items'}/${encodeURIComponent(item.id)}`;
+}
+
 function localDate() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -134,6 +138,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   for (let item = activeParent; item; item = items.find(candidate => candidate.id === item.parentId)) {
     chain.unshift(item);
   }
+  const parentItem = chain.at(-2);
 
   async function signIn(event) {
     event.preventDefault();
@@ -477,8 +482,11 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
           <section>
             <nav className="breadcrumbs" aria-label="Hierarchy">
               <Link className="breadcrumb" href="/">Dashboard</Link>
-              {chain.map(item => <button key={item.id} className="breadcrumb" onClick={() => setCurrentId(item.id)}>{item.title}</button>)}
+              {chain.map(item => item.id === activeParent.id
+                ? <span key={item.id} className="breadcrumb" aria-current="page">{item.title}</span>
+                : <Link key={item.id} className="breadcrumb" href={itemPath(item)}>{item.title}</Link>)}
             </nav>
+            {parentItem && <Link className="parent-link" href={itemPath(parentItem)}>← Back to {parentItem.type}: {parentItem.title}</Link>}
             <div className="current-item">
               <div className="current-item-heading">
                 <div>
@@ -505,12 +513,14 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                 </div>
                 <div className="cards">
                   {childItems.map(item => (
-                    <article key={item.id} className="card">
-                      <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status.replaceAll(' ', '-')}`}>{item.status}</span></div>
-                      <h3>{item.title}</h3>
-                      {item.description && <p className="description">{item.description}</p>}
-                      <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
-                      <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}${item.dueTime ? ` ${item.dueTime} (${item.dueTimezone})` : ''}` : ''}{item.recurrence ? ` · ${recurrenceLabel(item.recurrence)}` : ''}</p>
+                    <article key={item.id} className="card linked-card">
+                      <Link className="card-content-link" href={itemPath(item)} aria-label={`Open ${item.type}: ${item.title}`}>
+                        <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status.replaceAll(' ', '-')}`}>{item.status}</span></div>
+                        <h3>{item.title}</h3>
+                        {item.description && <p className="description">{item.description}</p>}
+                        <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
+                        <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}${item.dueTime ? ` ${item.dueTime} (${item.dueTimezone})` : ''}` : ''}{item.recurrence ? ` · ${recurrenceLabel(item.recurrence)}` : ''}</p>
+                      </Link>
                       {item.recurrence && (
                         <div className="card-occurrences">
                           <h4>Next pending occurrences</h4>
@@ -529,7 +539,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                         </div>
                       )}
                       <div className="card-actions">
-                        {item.type !== 'action' && <button onClick={() => setCurrentId(item.id)}>View {plural[levels[levels.indexOf(item.type) + 1]].toLowerCase()}</button>}
+                        {item.type !== 'action' && <Link className="card-view-link" href={itemPath(item)}>View {plural[levels[levels.indexOf(item.type) + 1]].toLowerCase()}</Link>}
                         <button className="secondary" aria-label={`Edit ${item.type}: ${item.title}`} onClick={() => openEditor(item)}>{item.type === 'action' ? 'Edit' : `Edit ${item.type}`}</button>
                       </div>
                     </article>
