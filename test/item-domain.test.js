@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeItems, summarizeItems, validateItemFields } from '../lib/item-domain.js';
+import { computeItems, oneYearAfter, summarizeItems, validateItemFields } from '../lib/item-domain.js';
 
 const item = (id, type, parent_id = null, completed = false) => ({
   id, type, parent_id, title: id, description: '', due_date: null,
@@ -62,7 +62,16 @@ test('requires dates for hierarchy items and validates goal date order', () => {
     type: 'dream', title: 'Old dream', dueDate: null
   }), /Due date is required/);
   assert.doesNotThrow(() => validateItemFields({ type: 'action', title: 'Action' }));
-  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', startDate: '2026-12-01' }), /Only recurring actions/);
+  assert.equal(validateItemFields({ type: 'action', title: 'Action', startDate: '2026-12-01' }).startDate, '2026-12-01');
+});
+
+test('calculates a due date one calendar year after the start date', () => {
+  assert.equal(oneYearAfter('2026-12-08'), '2027-12-08');
+  assert.equal(oneYearAfter('2024-02-29'), '2025-02-28');
+  assert.equal(oneYearAfter('0099-03-01'), '0100-03-01');
+  assert.throws(() => oneYearAfter(''), /Choose a start date/);
+  assert.throws(() => oneYearAfter('2025-02-29'), /valid/);
+  assert.throws(() => oneYearAfter('9999-12-31'), /year 9999/);
 });
 
 test('requires a valid objective start date when created or edited', () => {

@@ -134,9 +134,12 @@ test('inherits a due date only when creating a child with a blank due date', asy
     const created = await createItem(supabase, 'user', { type, parentId, title: type, ...(type !== 'action' ? { startDate: '2026-01-01' } : {}), dueDate: '' });
     assert.equal(created.dueDate, expected);
   }
-  const explicit = await createItem(supabase, 'user', { type: 'action', parentId: 'goal', title: 'Explicit', dueDate: '2026-09-01' });
+  const explicit = await createItem(supabase, 'user', { type: 'action', parentId: 'goal', title: 'Explicit', startDate: '2026-03-01', dueDate: '2026-09-01' });
+  assert.equal(explicit.startDate, '2026-03-01');
   assert.equal(explicit.dueDate, '2026-09-01');
-  assert.equal((await updateItem(supabase, explicit.id, { dueDate: '' })).dueDate, null);
+  const updated = await updateItem(supabase, explicit.id, { dueDate: '' });
+  assert.equal(updated.dueDate, null);
+  assert.equal(updated.startDate, '2026-03-01');
   rows.find(row => row.id === 'goal').due_date = null;
   await assert.rejects(createItem(supabase, 'user', { type: 'action', parentId: 'goal', title: 'Missing' }), /parent has no due date/);
   await assert.rejects(createItem(supabase, 'user', { type: 'dream', title: 'Dream', startDate: '2026-01-01' }), /Due date is required/);

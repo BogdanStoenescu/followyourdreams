@@ -260,4 +260,12 @@ do $$ begin
       and available_at <> '2026-01-08 00:00+00')
     then raise exception 'flexible schedule did not use action start'; end if;
 end $$;
+insert into public.items(id, user_id, type, title, start_date, due_date)
+values ('30000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000001',
+  'action', 'One-time start', '2026-01-02', '2027-01-02');
+update public.items set start_date = '2026-02-01' where id = '30000000-0000-0000-0000-000000000005';
+do $$ begin
+  if (select start_date from public.items where id = '30000000-0000-0000-0000-000000000005') <> '2026-02-01'
+    then raise exception 'one-time start date was not retained'; end if;
+end $$;
 rollback;

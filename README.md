@@ -228,7 +228,9 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   changes. Dreams, objectives, and goals require a start date, defaulting to
   the current local date, which cannot be after their due date. Existing
   undated items remain available until edited. Choosing a past start date for
-  a dream asks for confirmation.
+  a dream asks for confirmation. One-time actions can also have a start date.
+  Use the due-date shortcut to set the date one year after the start; February
+  29 becomes February 28 in the following year.
 - A recurring action repeats every chosen number of hours, days, weeks or
   months from midnight on its own start date through the goal's due date,
   using the timezone of the device on which the recurrence was created.

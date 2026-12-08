@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getPasswordErrors } from '../lib/password.js';
+import { oneYearAfter } from '../lib/item-domain.js';
 import AccountControls from './account-controls.js';
 import Brand from './brand.js';
 import Dashboard from './dashboard.js';
@@ -206,7 +207,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     setForm({
       title: item?.title ?? '',
       description: item?.description ?? '',
-      startDate: item?.startDate ?? localDate(),
+      startDate: item?.type === 'action' && !item.recurrence ? item.startDate ?? '' : item?.startDate ?? localDate(),
       dueDate: item?.dueDate ?? '',
       priority: item?.priority ?? 'medium',
       completed: item?.completed ?? false,
@@ -229,7 +230,6 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     if (itemType === 'dream' && data.startDate < localDate() &&
         data.startDate !== editingItem?.startDate &&
         !window.confirm('Are you sure the start date is in the past?')) return;
-    if (itemType === 'action' && !recurrenceEnabled) data.startDate = null;
     if (itemType === 'action') {
       data.dueTime = recurrenceEnabled ? null : dueTime || null;
       data.dueTimezone = recurrenceEnabled || !dueTime ? null : dueTimezone;
@@ -269,6 +269,17 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
       dialog.current?.close();
       await refresh();
     } catch (error) {
+      setEditorMessage(error.message);
+    }
+  }
+
+  function setDueDateOneYearLater() {
+    try {
+      const dueDate = oneYearAfter(form.startDate);
+      setForm({ ...form, dueDate });
+      setEditorMessage('');
+    } catch (error) {
+      if (error.name !== 'InputError') throw error;
       setEditorMessage(error.message);
     }
   }
@@ -544,17 +555,15 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         <form onSubmit={saveItem}>
           <label>Title <input maxLength="200" required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
           <label>Description <textarea maxLength="5000" rows="3" value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
-          {['dream', 'objective', 'goal'].includes(editorType) &&
-            <label>Start date <input type="date" required value={form.startDate ?? ''} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>}
+          <label>Start date <input type="date" required={editorType !== 'action' || recurrenceEnabled}
+            min={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : activeParent)?.startDate ?? undefined : undefined}
+            max={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : activeParent)?.dueDate ?? undefined : undefined}
+            value={form.startDate ?? ''} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>
           {editorType === 'action' && (
             <>
               <label className="check"><input type="checkbox" checked={recurrenceEnabled} onChange={event => setRecurrenceEnabled(event.target.checked)} /> Recurring action</label>
               {recurrenceEnabled && (
                 <>
-                  <label>Start date <input type="date" required
-                    min={(editingItem ? items.find(item => item.id === editingItem.parentId) : activeParent)?.startDate ?? undefined}
-                    max={(editingItem ? items.find(item => item.id === editingItem.parentId) : activeParent)?.dueDate ?? undefined}
-                    value={form.startDate ?? ''} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>
                   <div className="form-row">
                     <label>{flexibleTarget ? 'Number of occurrences' : 'Repeat every'} <input type="number" min="1" max="100000" step="1" required value={recurrenceInterval} onChange={event => setRecurrenceInterval(event.target.value)} /></label>
                     <label>Schedule <select value={recurrenceUnit} onChange={event => setRecurrenceUnit(event.target.value)}><option value="hour">Hours</option><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option><option value="week_target">Times per week (flexible)</option><option value="month_target">Times per month (flexible)</option></select></label>
@@ -565,9 +574,12 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
             </>
           )}
           <div className="form-row">
-            {!(editorType === 'action' && recurrenceEnabled) && <label>Due date <input type="date" required={editorType === 'dream' || (!!editingId && (editorType !== 'action' || !!dueTime || !!reminderDays))} value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} />
-              {!editingId && editorType !== 'dream' && <span className="meta">Leave blank to use the parent&apos;s due date.</span>}
-            </label>}
+            {!(editorType === 'action' && recurrenceEnabled) && <div className="due-date-field">
+              <label>Due date <input type="date" required={editorType === 'dream' || (!!editingId && (editorType !== 'action' || !!dueTime || !!reminderDays))} value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} />
+                {!editingId && editorType !== 'dream' && <span className="meta">Leave blank to use the parent&apos;s due date.</span>}
+              </label>
+              <button type="button" className="secondary" onClick={setDueDateOneYearLater}>Set due date one year after start</button>
+            </div>}
             <label>Priority <select value={form.priority} onChange={event => setForm({ ...form, priority: event.target.value })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
           </div>
           {editorType === 'action' && (
