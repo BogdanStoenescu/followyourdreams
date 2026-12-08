@@ -229,7 +229,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     if (itemType === 'dream' && data.startDate < localDate() &&
         data.startDate !== editingItem?.startDate &&
         !window.confirm('Are you sure the start date is in the past?')) return;
-    if (!['dream', 'objective', 'goal'].includes(itemType)) delete data.startDate;
+    if (itemType === 'action' && !recurrenceEnabled) data.startDate = null;
     if (itemType === 'action') {
       data.dueTime = recurrenceEnabled ? null : dueTime || null;
       data.dueTimezone = recurrenceEnabled || !dueTime ? null : dueTimezone;
@@ -244,13 +244,14 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         delete data.skipped;
         data.dueDate = null;
       }
-      if (editingItem && JSON.stringify(editingItem.recurrence) !== JSON.stringify(data.recurrence) &&
-          !window.confirm('Changing recurrence removes occurrences outside the new schedule, including completed or skipped occurrences. Continue?')) return;
+      if (editingItem && (JSON.stringify(editingItem.recurrence) !== JSON.stringify(data.recurrence) ||
+          (editingItem.recurrence && editingItem.startDate !== data.startDate)) &&
+          !window.confirm('Changing recurrence or its start date removes occurrences outside the new schedule, including completed or skipped occurrences. Continue?')) return;
     }
     if (itemType === 'goal' && editingItem &&
         (editingItem.startDate !== data.startDate || editingItem.dueDate !== data.dueDate) &&
         items.some(item => item.parentId === editingId && item.recurrence) &&
-        !window.confirm('Changing goal dates removes occurrences outside the new schedule, including completed or skipped occurrences. Continue?')) return;
+        !window.confirm('Changing goal dates may adjust recurring action start dates and remove occurrences outside the new schedule, including completed or skipped occurrences. Continue?')) return;
     if (!editingId) {
       data.type = childType;
       data.parentId = activeParent?.id ?? null;
@@ -550,17 +551,23 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
               <label className="check"><input type="checkbox" checked={recurrenceEnabled} onChange={event => setRecurrenceEnabled(event.target.checked)} /> Recurring action</label>
               {recurrenceEnabled && (
                 <>
+                  <label>Start date <input type="date" required
+                    min={(editingItem ? items.find(item => item.id === editingItem.parentId) : activeParent)?.startDate ?? undefined}
+                    max={(editingItem ? items.find(item => item.id === editingItem.parentId) : activeParent)?.dueDate ?? undefined}
+                    value={form.startDate ?? ''} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>
                   <div className="form-row">
                     <label>{flexibleTarget ? 'Number of occurrences' : 'Repeat every'} <input type="number" min="1" max="100000" step="1" required value={recurrenceInterval} onChange={event => setRecurrenceInterval(event.target.value)} /></label>
                     <label>Schedule <select value={recurrenceUnit} onChange={event => setRecurrenceUnit(event.target.value)}><option value="hour">Hours</option><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option><option value="week_target">Times per week (flexible)</option><option value="month_target">Times per month (flexible)</option></select></label>
                   </div>
-                  <p className="meta">{flexibleTarget ? 'Complete occurrences on any day within each period. Partial periods are prorated and rounded up; weeks start Monday.' : 'Occurrences start at midnight on the goal start date and continue through its due date.'} Timezone: {editingItem?.recurrence?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
+                  <p className="meta">{flexibleTarget ? 'Complete occurrences on any day within each period after the action starts. Partial periods are prorated and rounded up; weeks start Monday.' : 'Occurrences start at midnight on the action start date and continue through the goal due date.'} Timezone: {editingItem?.recurrence?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
                 </>
               )}
             </>
           )}
           <div className="form-row">
-            {!(editorType === 'action' && recurrenceEnabled) && <label>Due date <input type="date" required={editorType !== 'action' || !!dueTime || !!reminderDays} value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} /></label>}
+            {!(editorType === 'action' && recurrenceEnabled) && <label>Due date <input type="date" required={editorType === 'dream' || (!!editingId && (editorType !== 'action' || !!dueTime || !!reminderDays))} value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} />
+              {!editingId && editorType !== 'dream' && <span className="meta">Leave blank to use the parent&apos;s due date.</span>}
+            </label>}
             <label>Priority <select value={form.priority} onChange={event => setForm({ ...form, priority: event.target.value })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
           </div>
           {editorType === 'action' && (

@@ -62,7 +62,7 @@ test('requires dates for hierarchy items and validates goal date order', () => {
     type: 'dream', title: 'Old dream', dueDate: null
   }), /Due date is required/);
   assert.doesNotThrow(() => validateItemFields({ type: 'action', title: 'Action' }));
-  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', startDate: '2026-12-01' }), /Only dreams, objectives and goals/);
+  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', startDate: '2026-12-01' }), /Only recurring actions/);
 });
 
 test('requires a valid objective start date when created or edited', () => {
@@ -87,14 +87,17 @@ test('requires a valid dream start date when created or edited', () => {
 
 test('validates recurrence settings for actions', () => {
   const recurrence = { interval: 3, unit: 'hour', timezone: 'Europe/Bucharest' };
-  assert.deepEqual(validateItemFields({ type: 'action', title: 'Action', recurrence }).recurrence, recurrence);
+  const startDate = '2026-01-01';
+  assert.deepEqual(validateItemFields({ type: 'action', title: 'Action', recurrence, startDate }).recurrence, recurrence);
   for (const unit of ['week_target', 'month_target']) {
-    assert.equal(validateItemFields({ type: 'action', title: 'Action', recurrence: { ...recurrence, unit } }).recurrence.unit, unit);
+    assert.equal(validateItemFields({ type: 'action', title: 'Action', startDate, recurrence: { ...recurrence, unit } }).recurrence.unit, unit);
   }
   assert.throws(() => validateItemFields({ type: 'action', title: 'Action', recurrence: { ...recurrence, interval: 0 } }), /recurrence/);
-  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', recurrence: { ...recurrence, timezone: 'not/a-zone' } }), /timezone/);
+  assert.throws(() => validateItemFields({ type: 'action', title: 'Action', startDate, recurrence: { ...recurrence, timezone: 'not/a-zone' } }), /timezone/);
   assert.throws(() => validateItemFields({ type: 'goal', title: 'Goal', startDate: '2026-01-01', dueDate: '2026-01-02', recurrence }), /recurrence/);
-  assert.throws(() => validateItemFields({ recurrence, completed: true }, { type: 'action', title: 'Action' }), /individual occurrences/);
+  assert.throws(() => validateItemFields({ recurrence }, { type: 'action', title: 'Action' }), /start date is required/);
+  assert.throws(() => validateItemFields({ recurrence, startDate, dueDate: '2026-01-03' }, { type: 'action', title: 'Action' }), /goal end date/);
+  assert.throws(() => validateItemFields({ recurrence, startDate, completed: true }, { type: 'action', title: 'Action' }), /individual occurrences/);
 });
 
 test('validates one-time and recurring reminder schedules', () => {
@@ -109,8 +112,8 @@ test('validates one-time and recurring reminder schedules', () => {
   assert.throws(() => validateItemFields({ ...action, reminderDays: '1' }), /1 day or 1 week/);
   assert.throws(() => validateItemFields({ ...action, dueTime: null, dueTimezone: null }), /Reminders require/);
   const recurrence = { interval: 1, unit: 'day', timezone: 'UTC' };
-  assert.equal(validateItemFields({ type: 'action', title: 'Repeat', recurrence, reminderDays: 7 }).reminderDays, 7);
-  assert.throws(() => validateItemFields({ type: 'action', title: 'Repeat', recurrence: { ...recurrence, unit: 'week_target' }, reminderDays: 1 }), /non-flexible/);
+  assert.equal(validateItemFields({ type: 'action', title: 'Repeat', startDate: '2027-01-01', recurrence, reminderDays: 7 }).reminderDays, 7);
+  assert.throws(() => validateItemFields({ type: 'action', title: 'Repeat', startDate: '2027-01-01', recurrence: { ...recurrence, unit: 'week_target' }, reminderDays: 1 }), /non-flexible/);
   assert.throws(() => validateItemFields({ type: 'dream', title: 'Dream', startDate: '2027-01-01', dueDate: '2027-01-03', reminderDays: 1 }), /Only actions/);
 });
 
@@ -161,7 +164,7 @@ test('validates and reverses one-time not-done status', () => {
   assert.throws(() => validateItemFields({ skipped: 'yes' }, action), /boolean/);
   assert.throws(() => validateItemFields({ skipped: true }, { type: 'goal', title: 'Goal', startDate: '2026-01-01', dueDate: '2026-01-02' }), /Only actions/);
   assert.throws(() => validateItemFields({ skipped: true }, {
-    ...action, recurrence: { interval: 1, unit: 'day', timezone: 'UTC' }
+    ...action, startDate: '2026-01-01', recurrence: { interval: 1, unit: 'day', timezone: 'UTC' }
   }), /individual occurrences/);
 });
 

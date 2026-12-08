@@ -211,4 +211,53 @@ do $$ begin
   exception when check_violation then null; end;
 end $$;
 reset role;
+
+insert into public.items(id, user_id, type, title, start_date, due_date)
+values ('20000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001',
+  'goal', 'Schedule dates', '2026-01-01', '2026-01-08');
+insert into public.items(id, user_id, parent_id, type, title, start_date, recurrence_interval, recurrence_unit, recurrence_timezone)
+values ('30000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001',
+  '20000000-0000-0000-0000-000000000003', 'action', 'Schedule', '2026-01-04', 1, 'day', 'UTC');
+do $$ begin
+  if (select count(*) from public.action_occurrences where item_id = '30000000-0000-0000-0000-000000000003') <> 5
+    then raise exception 'incorrect action start schedule'; end if;
+  update public.action_occurrences set completed = true
+    where item_id = '30000000-0000-0000-0000-000000000003' and scheduled_at = '2026-01-06 00:00+00';
+  update public.items set start_date = '2026-01-05' where id = '30000000-0000-0000-0000-000000000003';
+  if (select count(*) from public.action_occurrences where item_id = '30000000-0000-0000-0000-000000000003') <> 4
+    or not exists (select 1 from public.action_occurrences where item_id = '30000000-0000-0000-0000-000000000003'
+      and scheduled_at = '2026-01-06 00:00+00' and completed)
+    then raise exception 'action start update did not preserve matching occurrences'; end if;
+  begin
+    update public.items set start_date = '2026-01-09' where id = '30000000-0000-0000-0000-000000000003';
+    raise exception 'out-of-range action start accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'Recurring action start date must be within the goal dates' then raise; end if;
+  end;
+  update public.items set start_date = '2026-01-06', due_date = '2026-01-07'
+    where id = '20000000-0000-0000-0000-000000000003';
+  if (select start_date from public.items where id = '30000000-0000-0000-0000-000000000003') <> '2026-01-06'
+    or (select count(*) from public.action_occurrences where item_id = '30000000-0000-0000-0000-000000000003') <> 2
+    or not exists (select 1 from public.action_occurrences where item_id = '30000000-0000-0000-0000-000000000003'
+      and scheduled_at = '2026-01-06 00:00+00' and completed)
+    then raise exception 'goal date update did not clamp and synchronize'; end if;
+  update public.items set start_date = '2026-01-01', due_date = '2026-01-03'
+    where id = '20000000-0000-0000-0000-000000000003';
+  if (select start_date from public.items where id = '30000000-0000-0000-0000-000000000003') <> '2026-01-03'
+    or (select count(*) from public.action_occurrences where item_id = '30000000-0000-0000-0000-000000000003') <> 1
+    then raise exception 'goal end did not clamp action start'; end if;
+end $$;
+
+insert into public.items(id, user_id, type, title, start_date, due_date)
+values ('20000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001',
+  'goal', 'Flexible schedule', '2026-01-05', '2026-01-11');
+insert into public.items(id, user_id, parent_id, type, title, start_date, recurrence_interval, recurrence_unit, recurrence_timezone)
+values ('30000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001',
+  '20000000-0000-0000-0000-000000000004', 'action', 'Flexible', '2026-01-08', 7, 'week_target', 'UTC');
+do $$ begin
+  if (select count(*) from public.action_occurrences where item_id = '30000000-0000-0000-0000-000000000004') <> 4
+    or exists (select 1 from public.action_occurrences where item_id = '30000000-0000-0000-0000-000000000004'
+      and available_at <> '2026-01-08 00:00+00')
+    then raise exception 'flexible schedule did not use action start'; end if;
+end $$;
 rollback;

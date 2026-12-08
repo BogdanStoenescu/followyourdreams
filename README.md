@@ -222,27 +222,31 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   least one was skipped; otherwise it is **Active**.
 - A parent is **Done** when all its children are done; otherwise it is
   **Active**. Draft children can still be developed.
-- Dreams, objectives, and goals require a due date when created or edited.
-  They also require a start date, defaulting to the current local
-  date, which cannot be after their due date. Existing undated items remain
-  available until edited. Choosing a past start date for a dream asks for
-  confirmation.
+- Dreams require a due date. When creating an objective, goal, or one-time
+  action, leaving the due date blank copies its parent's due date; enter one
+  explicitly if the parent has none. The copy does not change when the parent
+  changes. Dreams, objectives, and goals require a start date, defaulting to
+  the current local date, which cannot be after their due date. Existing
+  undated items remain available until edited. Choosing a past start date for
+  a dream asks for confirmation.
 - A recurring action repeats every chosen number of hours, days, weeks or
-  months from midnight on its goal's start date through the goal's due date,
+  months from midnight on its own start date through the goal's due date,
   using the timezone of the device on which the recurrence was created.
+  Its start defaults to today and must be within the goal's dates. When goal
+  dates change, out-of-range action starts move to the nearest goal boundary.
   Hourly intervals measure elapsed hours; other intervals preserve local
   midnight across daylight-saving changes. Monthly intervals use the start
   day, or the last day of shorter months. The action card shows up to three
   incomplete occurrences, including overdue ones, which can be completed
   directly. Use **Edit** to see all occurrences or undo a completion.
-  Changing the goal dates or recurrence removes
-  occurrences outside the new schedule, including completed occurrences.
+  Changing the goal dates, action start date or recurrence removes
+  occurrences outside the new schedule, including completed or skipped occurrences.
   Unchanged occurrences retain their completion state.
 - Alternatively, recurring actions can have a flexible number of occurrences
   per calendar week (Monday to Sunday) or month. Complete each occurrence on
-  any day in that period, after the goal has started. Partial periods use the
-  target multiplied by the fraction of days covered by the goal, rounded up.
+  any day in that period, after the action has started. Partial periods use the
+  target multiplied by the fraction of days covered by the action, rounded up.
   Future periods cannot be completed early. Periods use the recurrence's saved
   timezone and are synchronized when the goal dates or target change.
-- One-time action due dates are optional. Collaboration and automated backups
-  are not included.
+- One-time action due dates may be cleared after creation. Collaboration and
+  automated backups are not included.
