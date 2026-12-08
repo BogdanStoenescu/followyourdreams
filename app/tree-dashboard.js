@@ -13,7 +13,7 @@ function TreeNode({ item, childrenByParent, expandedIds, onToggle }) {
         <strong className="tree-node-title">{item.title}</strong>
         <span className="tree-node-meta">
           <span className="eyebrow">{item.type}</span>
-          <span className={`badge ${item.status}`}>{item.status}</span>
+          <span className={`badge ${item.status.replaceAll(' ', '-')}`}>{item.status}</span>
           <span>{Math.round(item.progress)}% complete</span>
         </span>
       </span>

@@ -66,7 +66,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const [message, setMessage] = useState('');
   const [accountNotice, setAccountNotice] = useState('');
   const [editorMessage, setEditorMessage] = useState('');
-  const [form, setForm] = useState({ title: '', description: '', dueDate: '', priority: 'medium', completed: false });
+  const [form, setForm] = useState({ title: '', description: '', dueDate: '', priority: 'medium', completed: false, skipped: false });
   const [recurrenceEnabled, setRecurrenceEnabled] = useState(false);
   const [recurrenceInterval, setRecurrenceInterval] = useState('1');
   const [recurrenceUnit, setRecurrenceUnit] = useState('day');
@@ -209,7 +209,8 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
       startDate: item?.startDate ?? localDate(),
       dueDate: item?.dueDate ?? '',
       priority: item?.priority ?? 'medium',
-      completed: item?.completed ?? false
+      completed: item?.completed ?? false,
+      skipped: item?.skipped ?? false
     });
     setRecurrenceEnabled(!!item?.recurrence);
     setRecurrenceInterval(String(item?.recurrence?.interval ?? 1));
@@ -240,21 +241,24 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
       } : null;
       if (recurrenceEnabled) {
         delete data.completed;
+        delete data.skipped;
         data.dueDate = null;
       }
       if (editingItem && JSON.stringify(editingItem.recurrence) !== JSON.stringify(data.recurrence) &&
-          !window.confirm('Changing recurrence removes occurrences outside the new schedule, including completed occurrences. Continue?')) return;
+          !window.confirm('Changing recurrence removes occurrences outside the new schedule, including completed or skipped occurrences. Continue?')) return;
     }
     if (itemType === 'goal' && editingItem &&
         (editingItem.startDate !== data.startDate || editingItem.dueDate !== data.dueDate) &&
         items.some(item => item.parentId === editingId && item.recurrence) &&
-        !window.confirm('Changing goal dates removes occurrences outside the new schedule, including completed occurrences. Continue?')) return;
+        !window.confirm('Changing goal dates removes occurrences outside the new schedule, including completed or skipped occurrences. Continue?')) return;
     if (!editingId) {
       data.type = childType;
       data.parentId = activeParent?.id ?? null;
       delete data.completed;
+      delete data.skipped;
     } else if (items.find(item => item.id === editingId)?.type !== 'action') {
       delete data.completed;
+      delete data.skipped;
     }
     try {
       await request(editingId ? `/api/items/${editingId}` : '/api/items', {
@@ -268,14 +272,14 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     }
   }
 
-  async function setOccurrenceCompleted(itemId, occurrenceId, completed, inEditor = false) {
+  async function setOccurrenceStatus(itemId, occurrenceId, status, inEditor = false) {
     setEditorMessage('');
     setOccurrenceError(null);
     setOccurrenceSaving(true);
     try {
       await request(`/api/items/${itemId}/occurrences/${occurrenceId}`, {
         method: 'PATCH',
-        body: JSON.stringify({ completed })
+        body: JSON.stringify(status === 'not done' ? { skipped: true } : { completed: status === 'done' })
       });
       await refresh();
     } catch (error) {
@@ -436,7 +440,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
               <div className="cards">
                 {items.filter(item => item.type === category).map(item => (
                   <Link key={item.id} href={`/items/${encodeURIComponent(item.id)}`} className="card dream-card">
-                    <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status}`}>{item.status}</span></div>
+                    <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status.replaceAll(' ', '-')}`}>{item.status}</span></div>
                     <h3>{item.title}</h3>
                     {item.description && <p className="description">{item.description}</p>}
                     <div className="dream-card-progress">
@@ -473,7 +477,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                 <button className="secondary" aria-label={`Edit ${activeParent.type}: ${activeParent.title}`} onClick={() => openEditor(activeParent)}>Edit {activeParent.type}</button>
               </div>
               <div className="summary">
-                <span className={`badge ${activeParent.status}`}>{activeParent.status}</span>
+                <span className={`badge ${activeParent.status.replaceAll(' ', '-')}`}>{activeParent.status}</span>
                 <span>{Math.round(activeParent.progress)}% complete</span>
               </div>
             </div>
@@ -490,22 +494,25 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                 <div className="cards">
                   {childItems.map(item => (
                     <article key={item.id} className="card">
-                      <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status}`}>{item.status}</span></div>
+                      <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status.replaceAll(' ', '-')}`}>{item.status}</span></div>
                       <h3>{item.title}</h3>
                       {item.description && <p className="description">{item.description}</p>}
                       <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
                       <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}${item.dueTime ? ` ${item.dueTime} (${item.dueTimezone})` : ''}` : ''}{item.recurrence ? ` · ${recurrenceLabel(item.recurrence)}` : ''}</p>
                       {item.recurrence && (
                         <div className="card-occurrences">
-                          <h4>Next incomplete occurrences</h4>
-                          {item.occurrences.filter(occurrence => !occurrence.completed).slice(0, 3).map(occurrence => (
-                            <label key={occurrence.id} className="check">
-                              <input type="checkbox" checked={false} disabled={occurrenceSaving || (occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now)}
-                                onChange={event => setOccurrenceCompleted(item.id, occurrence.id, event.target.checked)} />
+                          <h4>Next pending occurrences</h4>
+                          {item.occurrences.filter(occurrence => !occurrence.completed && !occurrence.skipped).slice(0, 3).map(occurrence => (
+                            <label key={occurrence.id}>
                               <span>{occurrenceLabel(occurrence, item.recurrence)}{occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now && ' (available when period starts)'}</span>
+                              <select aria-label={`Status for ${occurrenceLabel(occurrence, item.recurrence)}`} value="active"
+                                disabled={occurrenceSaving || (occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now)}
+                                onChange={event => setOccurrenceStatus(item.id, occurrence.id, event.target.value)}>
+                                <option value="active">Active</option><option value="done">Done</option><option value="not done">Not done</option>
+                              </select>
                             </label>
                           ))}
-                          {!item.occurrences.some(occurrence => !occurrence.completed) && <p className="meta">No incomplete occurrences.</p>}
+                          {!item.occurrences.some(occurrence => !occurrence.completed && !occurrence.skipped) && <p className="meta">No pending occurrences.</p>}
                           {occurrenceError?.itemId === item.id && <p className="alert" role="alert">{occurrenceError.message}</p>}
                         </div>
                       )}
@@ -572,23 +579,31 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
               </label>
               {!canSetReminders && <p className="meta">Reminders are available to paid and admin accounts.{editingItem?.reminderDays ? ' This reminder is paused until your membership is upgraded.' : ''}</p>}
               {recurrenceEnabled && flexibleTarget && <p className="meta">Reminders are not available for flexible weekly or monthly targets. Select None to save.</p>}
-              {recurrenceEnabled && !flexibleTarget && <p className="meta">A separate email is sent before each incomplete occurrence.</p>}
+              {recurrenceEnabled && !flexibleTarget && <p className="meta">A separate email is sent before each pending occurrence.</p>}
             </>
           )}
           {editingId && editorType === 'action' && !recurrenceEnabled &&
-            <label className="check"><input type="checkbox" checked={form.completed} onChange={event => setForm({ ...form, completed: event.target.checked })} /> Completed</label>}
+            <label>Status
+              <select value={form.completed ? 'done' : form.skipped ? 'not done' : 'active'}
+                onChange={event => setForm({ ...form, completed: event.target.value === 'done', skipped: event.target.value === 'not done' })}>
+                <option value="active">Active</option><option value="done">Done</option><option value="not done">Not done</option>
+              </select>
+            </label>}
           <button>Save details</button>
         </form>
         {editingItem?.recurrence && (
           <section className="editor-section">
             <h3>Occurrences</h3>
-            <p>Complete each occurrence separately. Dates and times are shown in {editingItem.recurrence.timezone}.</p>
+            <p>Set the status of each occurrence separately. Dates and times are shown in {editingItem.recurrence.timezone}.</p>
             <div className="occurrence-list">
               {editingItem.occurrences.map(occurrence => (
-                <label key={occurrence.id} className="check">
-                  <input type="checkbox" checked={occurrence.completed} disabled={occurrenceSaving || (!occurrence.completed && occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now)}
-                    onChange={event => setOccurrenceCompleted(editingItem.id, occurrence.id, event.target.checked, true)} />
-                  {occurrenceLabel(occurrence, editingItem.recurrence)}
+                <label key={occurrence.id}>
+                  <span>{occurrenceLabel(occurrence, editingItem.recurrence)}</span>
+                  <select value={occurrence.completed ? 'done' : occurrence.skipped ? 'not done' : 'active'}
+                    disabled={occurrenceSaving || (!occurrence.completed && !occurrence.skipped && occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now)}
+                    onChange={event => setOccurrenceStatus(editingItem.id, occurrence.id, event.target.value, true)}>
+                    <option value="active">Active</option><option value="done">Done</option><option value="not done">Not done</option>
+                  </select>
                 </label>
               ))}
             </div>

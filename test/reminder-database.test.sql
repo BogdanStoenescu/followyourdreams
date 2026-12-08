@@ -81,6 +81,9 @@ end $$;
 do $$
 declare c record; other record; prepared record; local_due text;
 begin
+  update public.items set skipped = true where id = '10000000-0000-0000-0000-000000000001';
+  if exists (select 1 from public.claim_reminder()) then raise exception 'skipped reminder materialized'; end if;
+  update public.items set skipped = false where id = '10000000-0000-0000-0000-000000000001';
   select * into c from public.claim_reminder();
   if c.delivery_id is null then raise exception 'expected a claim'; end if;
   select * into other from public.claim_reminder();
@@ -107,7 +110,15 @@ begin
   update public.items set completed = true where id = '10000000-0000-0000-0000-000000000001';
   select * into prepared from public.prepare_reminder(c.delivery_id, c.token);
   if prepared.delivery_id is not null then raise exception 'completed reminder prepared'; end if;
-  update public.items set completed = false where id = '10000000-0000-0000-0000-000000000001';
+  update public.items set completed = false, skipped = true where id = '10000000-0000-0000-0000-000000000001';
+  select * into prepared from public.prepare_reminder(c.delivery_id, c.token);
+  if prepared.delivery_id is not null then raise exception 'skipped reminder prepared'; end if;
+  perform public.finish_reminder(c.delivery_id, c.token, false);
+  update public.reminder_deliveries set next_attempt_at = now() where id = c.delivery_id;
+  if exists (select 1 from public.claim_reminder()) then raise exception 'skipped reminder claimed'; end if;
+  update public.items set skipped = false where id = '10000000-0000-0000-0000-000000000001';
+  select * into c from public.claim_reminder();
+  if c.delivery_id is null then raise exception 'reopened reminder not claimed'; end if;
   perform public.finish_reminder(c.delivery_id, c.token, true);
   select * into c from public.claim_reminder();
   if c.delivery_id is not null then raise exception 'sent reminder claimed again'; end if;
@@ -148,9 +159,19 @@ begin
     then raise exception 'schedule replacement lost delivery history'; end if;
   select * into payload from public.prepare_reminder(second_claim.delivery_id, second_claim.token);
   if payload.delivery_id is null then raise exception 'incomplete occurrence not prepared'; end if;
+  update public.action_occurrences set skipped = true where id = (
+    select occurrence_id from public.reminder_deliveries where id = second_claim.delivery_id
+  );
+  select * into payload from public.prepare_reminder(second_claim.delivery_id, second_claim.token);
+  if payload.delivery_id is not null then raise exception 'skipped occurrence prepared'; end if;
   perform public.finish_reminder(second_claim.delivery_id, second_claim.token, false);
   update public.reminder_deliveries set first_attempt_at = now() - interval '23 hours',
     next_attempt_at = now() where id = second_claim.delivery_id;
+  if exists (select 1 from public.claim_reminder() where delivery_id = second_claim.delivery_id)
+    then raise exception 'skipped occurrence reclaimed'; end if;
+  update public.action_occurrences set skipped = false where id = (
+    select occurrence_id from public.reminder_deliveries where id = second_claim.delivery_id
+  );
   -- The ambiguous attempt must not be sent again after the safe retry window.
   select * into payload from public.prepare_reminder(second_claim.delivery_id, second_claim.token);
   if payload.delivery_id is not null then raise exception 'expired attempt prepared'; end if;
@@ -165,4 +186,29 @@ do $$ begin
     raise exception 'flexible reminder accepted';
   exception when check_violation then null; end;
 end $$;
+
+insert into public.items(id, user_id, type, title, start_date, due_date)
+values ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001',
+  'goal', 'Future goal', current_date + 15, current_date + 30);
+insert into public.items(id, user_id, parent_id, type, title, recurrence_interval, recurrence_unit, recurrence_timezone)
+values ('30000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001',
+  '20000000-0000-0000-0000-000000000002', 'action', 'Future target', 1, 'week_target', 'UTC');
+set local role authenticated;
+do $$ begin
+  begin
+    update public.action_occurrences set skipped = true where item_id = '30000000-0000-0000-0000-000000000002';
+    raise exception 'future occurrence skipped';
+  exception when raise_exception then
+    if sqlerrm <> 'This occurrence cannot be resolved before its period starts' then raise; end if;
+  end;
+  begin
+    update public.items set skipped = true where id = '30000000-0000-0000-0000-000000000002';
+    raise exception 'recurring action skipped directly';
+  exception when check_violation then null; end;
+  begin
+    update public.items set completed = true, skipped = true where id = '10000000-0000-0000-0000-000000000001';
+    raise exception 'completed and skipped action accepted';
+  exception when check_violation then null; end;
+end $$;
+reset role;
 rollback;

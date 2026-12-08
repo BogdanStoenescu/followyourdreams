@@ -210,13 +210,16 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
   contains actions. The current item is shown separately from its children;
   edit buttons and dialogs identify the item being changed. Deleting an item
   deletes its descendants.
-- Only actions are checked off directly. Progress is the average of immediate
-  children's progress. A one-time action contributes 0% or 100%; a recurring
+- Only actions are marked directly. One-time actions and individual recurring
+  occurrences can be marked **Not done** when skipped, and reopened later. A
+  skipped action or occurrence contributes 0% and receives no reminder.
+  Progress is the average of immediate children's progress. A one-time action contributes 0% or 100%; a recurring
   action contributes its completed occurrence percentage. Children are equally
   weighted at each level, not globally weighted by action count.
 - A dream, objective or goal without children is **Draft**. An action is
-  **Done** when checked off, or when all its recurring occurrences are checked
-  off; otherwise it is **Active**.
+  **Done** when completed, or when all its recurring occurrences are completed.
+  A recurring action is **Not done** when all occurrences are resolved and at
+  least one was skipped; otherwise it is **Active**.
 - A parent is **Done** when all its children are done; otherwise it is
   **Active**. Draft children can still be developed.
 - Dreams, objectives, and goals require a due date when created or edited.

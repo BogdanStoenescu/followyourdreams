@@ -123,9 +123,46 @@ test('exposes flexible occurrence period and availability data', () => {
     occurrence_number: 2, period_end: '2026-12-13', available_at: '2026-12-08T00:00:00Z'
   }]);
   assert.deepEqual(recurring.occurrences[0], {
-    id: 'one', scheduledAt: '2026-12-07T00:00:00Z', completed: false,
+    id: 'one', scheduledAt: '2026-12-07T00:00:00Z', completed: false, skipped: false,
     occurrenceNumber: 2, periodEnd: '2026-12-13', availableAt: '2026-12-08T00:00:00Z'
   });
+});
+
+test('not-done actions and occurrences are resolved without adding progress', () => {
+  const rows = [
+    item('goal', 'goal'),
+    { ...item('skipped', 'action', 'goal'), skipped: true },
+    { ...item('recurring', 'action', 'goal'), recurrence_interval: 1, recurrence_unit: 'day', recurrence_timezone: 'UTC' }
+  ];
+  const occurrences = [
+    { id: 'one', item_id: 'recurring', completed: true },
+    { id: 'two', item_id: 'recurring', completed: false, skipped: true }
+  ];
+  let result = computeItems(rows, occurrences);
+  assert.equal(result[1].status, 'not done');
+  assert.equal(result[1].progress, 0);
+  assert.equal(result[2].status, 'not done');
+  assert.equal(result[2].progress, 50);
+  assert.equal(result[0].status, 'active');
+  assert.equal(result[0].progress, 25);
+  result = computeItems(rows, occurrences.map(entry => ({ ...entry, skipped: false })));
+  assert.equal(result[2].status, 'active');
+  result = computeItems(rows.map(row => ({ ...row, skipped: false })), occurrences);
+  assert.equal(result[1].status, 'active');
+});
+
+test('validates and reverses one-time not-done status', () => {
+  const action = { type: 'action', title: 'Action', completed: false, skipped: false };
+  assert.equal(validateItemFields({ skipped: true }, action).skipped, true);
+  const reopened = validateItemFields({ completed: true }, { ...action, skipped: true });
+  assert.equal(reopened.completed, true);
+  assert.equal(reopened.skipped, false);
+  assert.throws(() => validateItemFields({ completed: true, skipped: true }, action), /both/);
+  assert.throws(() => validateItemFields({ skipped: 'yes' }, action), /boolean/);
+  assert.throws(() => validateItemFields({ skipped: true }, { type: 'goal', title: 'Goal', startDate: '2026-01-01', dueDate: '2026-01-02' }), /Only actions/);
+  assert.throws(() => validateItemFields({ skipped: true }, {
+    ...action, recurrence: { interval: 1, unit: 'day', timezone: 'UTC' }
+  }), /individual occurrences/);
 });
 
 test('computes recurring action completion from individual occurrences', () => {
