@@ -32,11 +32,11 @@ export default function Dashboard({ items, onAddDream }) {
       </div>
       <div className="dashboard-stats" aria-label="Workspace overview">
         {categories.map(({ type, label }) => (
-          <div className="dashboard-stat" key={type}>
+          <Link className="dashboard-stat" href={`/categories/${type}`} key={type}>
             <p>{label}</p>
             <strong>{summary[type].total}</strong>
             <span>{summary[type].done} done</span>
-          </div>
+          </Link>
         ))}
       </div>
       <div className="section-heading dashboard-dreams-heading">

@@ -199,9 +199,10 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 - The signed-out page includes a playable **Crafting your dream into reality**
   video alongside the sign-in and sign-up form.
 - The signed-in dashboard includes a playable **What is a dream?** video and
-  summarizes totals and completed items at each level. Select a dream to explore
-  its hierarchy; add dreams directly from the dashboard. The app title and
-  **Home** link return to this overview.
+  summarizes totals and completed items at each level. Select a summary tile to
+  list all items at that level, then open an item to view its details. Select a
+  dream to explore its hierarchy; add dreams directly from the dashboard. The
+  app title and **Home** link return to this overview.
 - The separate **Tree view** shows all dreams in an indented hierarchy, with
   branches initially collapsed. Select an item with children to expand or
   collapse its branch, or select **Open** to view and edit that item.

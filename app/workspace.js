@@ -51,7 +51,7 @@ async function request(path, options = {}) {
   return result;
 }
 
-export default function Workspace({ initialDreamId = null, initialItemId = null, treeView = false }) {
+export default function Workspace({ initialDreamId = null, initialItemId = null, treeView = false, category = null }) {
   const router = useRouter();
   const [items, setItems] = useState([]);
   const [membership, setMembership] = useState(null);
@@ -346,7 +346,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         {authState === 'signed-in' && (
           <div className="workspace-header-actions">
             <nav className="workspace-navigation" aria-label="Dashboard views">
-              <Link href="/" aria-current={!treeView && !initialDreamId && !initialItemId ? 'page' : undefined}>Home</Link>
+              <Link href="/" aria-current={!treeView && !initialDreamId && !initialItemId && !category ? 'page' : undefined}>Home</Link>
               <Link href="/tree" aria-current={treeView ? 'page' : undefined}>Tree view</Link>
             </nav>
             <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />
@@ -420,6 +420,35 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
           </section>
         ) : treeView ? (
           <TreeDashboard items={items} />
+        ) : category ? (
+          <section>
+            <nav className="breadcrumbs" aria-label="Hierarchy">
+              <Link className="breadcrumb" href="/">Dashboard</Link>
+            </nav>
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">Workspace overview</p>
+                <h2>{plural[category]}</h2>
+                <p>All your {plural[category].toLowerCase()} across your workspace.</p>
+              </div>
+            </div>
+            {items.some(item => item.type === category) ? (
+              <div className="cards">
+                {items.filter(item => item.type === category).map(item => (
+                  <Link key={item.id} href={`/items/${encodeURIComponent(item.id)}`} className="card dream-card">
+                    <div className="card-top"><span className="eyebrow">{item.type}</span><span className={`badge ${item.status}`}>{item.status}</span></div>
+                    <h3>{item.title}</h3>
+                    {item.description && <p className="description">{item.description}</p>}
+                    <div className="dream-card-progress">
+                      <progress max="100" value={item.progress} aria-label={`${item.title} progress`} />
+                      <p className="meta">{Math.round(item.progress)}% complete{item.dueDate ? ` · Due ${item.dueDate}` : ''}</p>
+                    </div>
+                    <span className="dream-card-link">Open {item.type} <span aria-hidden="true">→</span></span>
+                  </Link>
+                ))}
+              </div>
+            ) : <p className="empty">No {plural[category].toLowerCase()} yet.</p>}
+          </section>
         ) : !initialDreamId && !initialItemId ? (
           <Dashboard items={items} onAddDream={() => openEditor()} />
         ) : !activeParent ? (
