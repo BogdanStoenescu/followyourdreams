@@ -9,6 +9,7 @@ import AccountControls from './account-controls.js';
 import Brand from './brand.js';
 import Dashboard from './dashboard.js';
 import TreeDashboard from './tree-dashboard.js';
+import ActionsDashboard from './actions-dashboard.js';
 
 const levels = ['dream', 'objective', 'goal', 'action'];
 const plural = { dream: 'Dreams', objective: 'Objectives', goal: 'Goals', action: 'Actions' };
@@ -56,7 +57,7 @@ async function request(path, options = {}) {
   return result;
 }
 
-export default function Workspace({ initialDreamId = null, initialItemId = null, treeView = false, category = null }) {
+export default function Workspace({ initialDreamId = null, initialItemId = null, treeView = false, actionsView = false, category = null }) {
   const router = useRouter();
   const [items, setItems] = useState([]);
   const [membership, setMembership] = useState(null);
@@ -126,7 +127,8 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const childItems = items.filter(item => item.parentId === currentId);
   const flexibleTarget = ['week_target', 'month_target'].includes(recurrenceUnit);
   const canSetReminders = membership === 'paid' || membership === 'admin';
-  const hasFlexibleOccurrences = childItems.some(item => ['week_target', 'month_target'].includes(item.recurrence?.unit)) ||
+  const hasFlexibleOccurrences = (actionsView && items.some(item => ['week_target', 'month_target'].includes(item.recurrence?.unit))) ||
+    childItems.some(item => ['week_target', 'month_target'].includes(item.recurrence?.unit)) ||
     (editingId && ['week_target', 'month_target'].includes(editingItem?.recurrence?.unit));
   useEffect(() => {
     if (!hasFlexibleOccurrences) return;
@@ -307,6 +309,22 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     }
   }
 
+  async function setActionStatus(itemId, status) {
+    setOccurrenceError(null);
+    setOccurrenceSaving(true);
+    try {
+      await request(`/api/items/${encodeURIComponent(itemId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ completed: status === 'done', skipped: status === 'not done' })
+      });
+      await refresh();
+    } catch (error) {
+      setOccurrenceError({ itemId, message: error.message });
+    } finally {
+      setOccurrenceSaving(false);
+    }
+  }
+
   async function deleteItem() {
     if (!window.confirm('Delete this item and all its descendants? This cannot be undone.')) return;
     try {
@@ -367,7 +385,8 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         {authState === 'signed-in' && (
           <div className="workspace-header-actions">
             <nav className="workspace-navigation" aria-label="Dashboard views">
-              <Link href="/" aria-current={!treeView && !initialDreamId && !initialItemId && !category ? 'page' : undefined}>Home</Link>
+              <Link href="/" aria-current={!treeView && !actionsView && !initialDreamId && !initialItemId && !category ? 'page' : undefined}>Home</Link>
+              <Link href="/actions" aria-current={actionsView ? 'page' : undefined}>Actions</Link>
               <Link href="/tree" aria-current={treeView ? 'page' : undefined}>Tree view</Link>
             </nav>
             <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />
@@ -439,6 +458,9 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
               </video>
             </div>
           </section>
+        ) : actionsView ? (
+          <ActionsDashboard items={items} saving={occurrenceSaving} error={occurrenceError} now={now}
+            occurrenceLabel={occurrenceLabel} onOccurrenceStatus={setOccurrenceStatus} onActionStatus={setActionStatus} />
         ) : treeView ? (
           <TreeDashboard items={items} />
         ) : category ? (

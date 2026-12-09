@@ -83,6 +83,14 @@ button.account-menu-trigger:hover, button.account-menu-trigger[aria-expanded="tr
 .dream-card-link span { display: inline-block; margin-left: .2rem; }
 .dashboard-empty h3 { margin-top: 0; }
 .dashboard-empty p { margin-bottom: 1.25rem; }
+.action-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.action-filters label { flex: 0 1 190px; }
+.action-list { display: grid; gap: .75rem; }
+.action-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid #e0e9e5; border-radius: 1rem; background: #fff; }
+.action-row > div { min-width: 0; }
+.action-row > label { flex: 0 0 145px; }
+.action-row .meta { margin: .35rem 0 0; overflow-wrap: anywhere; }
+.action-title { color: #236a59; font-weight: 700; overflow-wrap: anywhere; }
 .tree-list { padding: .8rem; border: 1px solid #e0e9e5; border-radius: 1rem; background: #fff; }
 .tree-list ul { margin: 0; padding: 0; list-style: none; }
 .tree-list ul ul { margin-left: .9rem; padding-left: .7rem; border-left: 1px solid #c9d8d1; }
@@ -157,4 +165,4 @@ dialog::backdrop { background: #10251c88; }
 .signup-help { margin: 0; font-size: .9rem; }
 @media (max-width: 520px) { .section-heading, .current-item-heading, .children-heading { align-items: flex-start; flex-direction: column; } .form-row { grid-template-columns: 1fr; } .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .dashboard-hero { grid-template-columns: 1fr; gap: 1.2rem; padding: 1.2rem; } .welcome { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'video' 'intro' 'form'; grid-template-rows: auto; gap: 0; } .welcome-video { margin: 0 0 1.5rem; padding: 1.2rem; } }
-@media (max-width: 520px) { header { align-items: flex-start; } .workspace-header-actions { gap: .25rem; } .workspace-navigation { order: 1; } }
+@media (max-width: 520px) { header { align-items: flex-start; } .workspace-header-actions { gap: .25rem; } .workspace-navigation { order: 1; flex-wrap: wrap; } .action-row { align-items: stretch; flex-direction: column; } .action-row > label { flex-basis: auto; } }

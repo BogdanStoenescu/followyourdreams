@@ -206,6 +206,13 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 - The separate **Tree view** shows all dreams in an indented hierarchy, with
   branches initially collapsed. Select an item with children to expand or
   collapse its branch, or select **Open** to view and edit that item.
+- The **Actions** dashboard shows one-time actions due on the selected day or
+  week and recurring occurrences scheduled in that period. Change their
+  statuses directly, including reopening completed or skipped actions. Weeks
+  run Monday through Sunday. Recurring dates use each action's saved timezone;
+  flexible targets appear throughout their available period and their status
+  belongs to that period, not to an individual day. Actions without a due date
+  remain accessible through the hierarchy.
 - Each dream contains objectives, each objective contains goals, and each goal
   contains actions. Select a child card to open its page, or use **Back to**
   and the hierarchy breadcrumbs to return to a parent. The current item is shown separately from its children;
