@@ -38,3 +38,34 @@ test('includes flexible targets only while their partial period overlaps the vie
   assert.equal(actionsInRange(items, '2026-12-12', '2026-12-12').length, 0);
   assert.equal(actionsInRange(items, '2026-12-07', '2026-12-13').length, 2);
 });
+
+test('day view carries unfinished weekly actions through the selected week', () => {
+  const items = [
+    { id: 'goal', type: 'goal', dueDate: '2026-12-13' },
+    { id: 'weekly', type: 'action', parentId: 'goal', title: 'Weekly',
+      recurrence: { unit: 'week', timezone: 'UTC' }, occurrences: [
+        { id: 'monday', scheduledAt: '2026-12-07T09:00:00Z' },
+        { id: 'done', scheduledAt: '2026-12-07T10:00:00Z', completed: true },
+        { id: 'skipped', scheduledAt: '2026-12-07T11:00:00Z', skipped: true },
+        { id: 'friday', scheduledAt: '2026-12-11T09:00:00Z' },
+        { id: 'previous-week', scheduledAt: '2026-12-06T09:00:00Z' }
+      ] }
+  ];
+
+  assert.deepEqual(actionsInRange(items, '2026-12-08', '2026-12-08')
+    .map(entry => entry.occurrence.id), ['monday']);
+});
+
+test('day view includes unfinished weekly targets before they become available', () => {
+  const items = [
+    { id: 'goal', type: 'goal', dueDate: '2026-12-13' },
+    { id: 'target', type: 'action', parentId: 'goal', title: 'Target',
+      recurrence: { unit: 'week_target', timezone: 'UTC' }, occurrences: [
+        { id: 'pending', scheduledAt: '2026-12-07T00:00:00Z', availableAt: '2026-12-08T00:00:00Z', periodEnd: '2026-12-13' },
+        { id: 'done', scheduledAt: '2026-12-07T00:00:00Z', availableAt: '2026-12-08T00:00:00Z', periodEnd: '2026-12-13', completed: true }
+      ] }
+  ];
+
+  assert.deepEqual(actionsInRange(items, '2026-12-07', '2026-12-07')
+    .map(entry => entry.occurrence.id), ['pending']);
+});

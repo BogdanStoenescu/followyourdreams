@@ -34,7 +34,7 @@ export default function ActionsDashboard({ items, saving, error, now, occurrence
         </select></label>
         <button type="button" className="secondary" onClick={() => setDate(today())}>Today</button>
       </div>
-      <p className="meta">Weeks run Monday to Sunday. Recurring dates use the action&apos;s saved timezone; flexible targets belong to their entire period, not a particular day.</p>
+      <p className="meta">Weeks run Monday to Sunday. Day view also includes unfinished weekly actions for the selected week; Week view shows the full schedule. Recurring dates use the action&apos;s saved timezone, and flexible targets belong to their entire period.</p>
       {range && <h3>{view === 'day' ? range.start : `${range.start} – ${range.end}`}</h3>}
       {error && <p className="alert" role="alert">{error.message}</p>}
       {date && (entries.length ? (
