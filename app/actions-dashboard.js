@@ -9,7 +9,7 @@ function today() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-export default function ActionsDashboard({ items, saving, error, now, occurrenceLabel, onOccurrenceStatus, onActionStatus }) {
+export default function ActionsDashboard({ items, saving, error, now, occurrenceLabel, onOccurrenceStatus, onActionStatus, onCreateAction }) {
   const [date, setDate] = useState('');
   const [view, setView] = useState('day');
   useEffect(() => setDate(today()), []);
@@ -26,6 +26,7 @@ export default function ActionsDashboard({ items, saving, error, now, occurrence
           <h2>Focus on what matters</h2>
           <p>Update scheduled actions without navigating your plan.</p>
         </div>
+        <button type="button" onClick={onCreateAction}>Create action</button>
       </div>
       <div className="action-filters">
         <label>Date <input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>

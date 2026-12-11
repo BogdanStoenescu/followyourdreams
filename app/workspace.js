@@ -63,6 +63,8 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const [membership, setMembership] = useState(null);
   const [currentId, setCurrentId] = useState(initialItemId ?? initialDreamId);
   const [editingId, setEditingId] = useState(null);
+  const [creatingAction, setCreatingAction] = useState(false);
+  const [actionParentId, setActionParentId] = useState('');
   const [authState, setAuthState] = useState('loading');
   const [isSigningUp, setIsSigningUp] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -123,7 +125,9 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const activeParent = items.find(item => item.id === currentId) ?? null;
   const childType = activeParent ? levels[levels.indexOf(activeParent.type) + 1] : 'dream';
   const editingItem = items.find(item => item.id === editingId);
-  const editorType = editingId ? editingItem?.type : childType;
+  const editorType = editingId ? editingItem?.type : creatingAction ? 'action' : childType;
+  const editorParent = creatingAction ? items.find(item => item.id === actionParentId) : activeParent;
+  const goals = items.filter(item => item.type === 'goal');
   const childItems = items.filter(item => item.parentId === currentId);
   const flexibleTarget = ['week_target', 'month_target'].includes(recurrenceUnit);
   const canSetReminders = membership === 'paid' || membership === 'admin';
@@ -207,9 +211,11 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     setAuthState('signed-out');
   }
 
-  function openEditor(item = null) {
+  function openEditor(item = null, createAction = false) {
     setNow(Date.now());
     setEditingId(item?.id ?? null);
+    setCreatingAction(createAction);
+    if (createAction) setActionParentId(goals[0]?.id ?? '');
     setEditorMessage('');
     setForm({
       title: item?.title ?? '',
@@ -260,8 +266,8 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         items.some(item => item.parentId === editingId && item.recurrence) &&
         !window.confirm('Changing goal dates may adjust recurring action start dates and remove occurrences outside the new schedule, including completed or skipped occurrences. Continue?')) return;
     if (!editingId) {
-      data.type = childType;
-      data.parentId = activeParent?.id ?? null;
+      data.type = creatingAction ? 'action' : childType;
+      data.parentId = creatingAction ? actionParentId || null : activeParent?.id ?? null;
       delete data.completed;
       delete data.skipped;
     } else if (items.find(item => item.id === editingId)?.type !== 'action') {
@@ -460,7 +466,8 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
           </section>
         ) : actionsView ? (
           <ActionsDashboard items={items} saving={occurrenceSaving} error={occurrenceError} now={now}
-            occurrenceLabel={occurrenceLabel} onOccurrenceStatus={setOccurrenceStatus} onActionStatus={setActionStatus} />
+            occurrenceLabel={occurrenceLabel} onOccurrenceStatus={setOccurrenceStatus} onActionStatus={setActionStatus}
+            onCreateAction={() => openEditor(null, true)} />
         ) : treeView ? (
           <TreeDashboard items={items} />
         ) : category ? (
@@ -574,22 +581,32 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
           </section>
         )}
       </main>
-      <dialog ref={dialog} aria-labelledby="item-editor-heading" aria-describedby={editingItem || activeParent ? 'item-editor-context' : undefined}>
+      <dialog ref={dialog} aria-labelledby="item-editor-heading" aria-describedby={editingItem || activeParent || creatingAction ? 'item-editor-context' : undefined}>
         <div className="dialog-heading">
           <div>
-            <h2 id="item-editor-heading">{editingId ? `Edit ${editorType}` : `Add ${childType}`}</h2>
+            <h2 id="item-editor-heading">{editingId ? `Edit ${editorType}` : `Add ${creatingAction ? 'action' : childType}`}</h2>
             {editingItem ? <p id="item-editor-context" className="dialog-context">{editingItem.title}</p> :
-              activeParent && <p id="item-editor-context" className="dialog-context">Inside {activeParent.type}: {activeParent.title}</p>}
+              (creatingAction || activeParent) && <p id="item-editor-context" className="dialog-context">
+                {creatingAction ? 'Choose a goal for this action.' : `Inside ${activeParent.type}: ${activeParent.title}`}
+              </p>}
           </div>
           <button className="secondary" onClick={() => dialog.current?.close()}>Close</button>
         </div>
         {editorMessage && <p className="alert" role="alert">{editorMessage}</p>}
+        {creatingAction && (goals.length ? (
+          <label>Goal
+            <select required value={actionParentId} onChange={event => setActionParentId(event.target.value)}>
+              <option value="">Choose a goal</option>
+              {goals.map(goal => <option key={goal.id} value={goal.id}>{goal.title}</option>)}
+            </select>
+          </label>
+        ) : <p className="meta">Create a goal on your <Link href="/">dashboard</Link> before adding an action.</p>)}
         <form onSubmit={saveItem}>
           <label>Title <input maxLength="200" required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
           <label>Description <textarea maxLength="5000" rows="3" value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
           <label>Start date <input type="date" required={editorType !== 'action' || recurrenceEnabled}
-            min={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : activeParent)?.startDate ?? undefined : undefined}
-            max={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : activeParent)?.dueDate ?? undefined : undefined}
+            min={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : editorParent)?.startDate ?? undefined : undefined}
+            max={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : editorParent)?.dueDate ?? undefined : undefined}
             value={form.startDate ?? ''} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>
           {editorType === 'action' && (
             <>
@@ -640,7 +657,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
                 <option value="active">Active</option><option value="done">Done</option><option value="not done">Not done</option>
               </select>
             </label>}
-          <button>Save details</button>
+          <button disabled={creatingAction && !actionParentId}>Save details</button>
         </form>
         {editingItem?.recurrence && (
           <section className="editor-section">
