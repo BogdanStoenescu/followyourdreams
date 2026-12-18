@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { actionDateRange, actionsInRange } from '../lib/action-dashboard.js';
+import { actionsUpTo } from '../lib/action-dashboard.js';
 
 function today() {
   const now = new Date();
@@ -11,11 +11,16 @@ function today() {
 
 export default function ActionsDashboard({ items, saving, error, now, occurrenceLabel, onOccurrenceStatus, onActionStatus, onCreateAction }) {
   const [date, setDate] = useState('');
-  const [view, setView] = useState('day');
+  const [showDone, setShowDone] = useState(false);
+  const [showNotDone, setShowNotDone] = useState(false);
   useEffect(() => setDate(today()), []);
 
-  const range = date ? actionDateRange(date, view) : null;
-  const entries = range ? actionsInRange(items, range.start, range.end) : [];
+  const entries = (date ? actionsUpTo(items, date) : []).filter(({ item, occurrence }) => {
+    const target = occurrence ?? item;
+    if (target.completed) return showDone;
+    if (target.skipped) return showNotDone;
+    return true;
+  });
   const byId = new Map(items.map(item => [item.id, item]));
 
   return (
@@ -30,13 +35,11 @@ export default function ActionsDashboard({ items, saving, error, now, occurrence
       </div>
       <div className="action-filters">
         <label>Date <input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
-        <label>View <select value={view} onChange={event => setView(event.target.value)}>
-          <option value="day">Day</option><option value="week">Week</option>
-        </select></label>
         <button type="button" className="secondary" onClick={() => setDate(today())}>Today</button>
+        <button type="button" className={showDone ? '' : 'secondary'} aria-pressed={showDone} onClick={() => setShowDone(!showDone)}>{showDone ? 'Hide done' : 'Show done'}</button>
+        <button type="button" className={showNotDone ? '' : 'secondary'} aria-pressed={showNotDone} onClick={() => setShowNotDone(!showNotDone)}>{showNotDone ? 'Hide not done' : 'Show not done'}</button>
       </div>
-      <p className="meta">Weeks run Monday to Sunday. Day view also includes unfinished weekly actions for the selected week; Week view shows the full schedule. Recurring dates use the action&apos;s saved timezone, and flexible targets belong to their entire period.</p>
-      {range && <h3>{view === 'day' ? range.start : `${range.start} – ${range.end}`}</h3>}
+      <p className="meta">Showing all active actions up to {date}. Recurring dates use the action&apos;s saved timezone, and flexible targets belong to their entire period.</p>
       {error && <p className="alert" role="alert">{error.message}</p>}
       {date && (entries.length ? (
         <div className="action-list">
@@ -65,7 +68,7 @@ export default function ActionsDashboard({ items, saving, error, now, occurrence
             );
           })}
         </div>
-      ) : <p className="empty">No actions scheduled for this {view}.</p>)}
+      ) : <p className="empty">No actions up to this date.</p>)}
     </section>
   );
 }

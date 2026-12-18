@@ -69,3 +69,13 @@ test('day view includes unfinished weekly targets before they become available',
   assert.deepEqual(actionsInRange(items, '2026-12-07', '2026-12-07')
     .map(entry => entry.occurrence.id), ['pending']);
 });
+
+test('actionsUpTo includes everything on or before the date', async () => {
+  const { actionsUpTo } = await import('../lib/action-dashboard.js');
+  const items = [
+    { id: 'a', type: 'action', title: 'A', dueDate: '2026-12-01' },
+    { id: 'b', type: 'action', title: 'B', dueDate: '2026-12-10' },
+    { id: 'c', type: 'action', title: 'C', dueDate: '2026-12-11' }
+  ];
+  assert.deepEqual(actionsUpTo(items, '2026-12-10').map(e => e.item.id), ['a', 'b']);
+});
