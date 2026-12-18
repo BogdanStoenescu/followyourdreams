@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import ChangePassword from './change-password.js';
+import Billing from './billing.js';
 import Brand from '../brand.js';
 
 export default function AccountPage() {
@@ -53,6 +54,7 @@ export default function AccountPage() {
                   <div><dt>Member since</dt><dd>{new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(account.createdAt))}</dd></div>
                 </dl>
               </div>
+              <Billing />
               <ChangePassword />
             </>
           ) : <p role="status">Loading your account…</p>}
