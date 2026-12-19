@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from 'react';
 
+const PLANS = [['monthly', '1 month'], ['quarterly', '3 months'], ['semiannual', '6 months'], ['yearly', '12 months'], ['lifetime', 'Lifetime']];
+
 export default function Billing() {
   const [membership, setMembership] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [plan, setPlan] = useState('yearly');
 
   useEffect(() => {
     fetch('/api/auth/membership').then(async response => {
@@ -15,11 +18,11 @@ export default function Billing() {
     }).catch(error => setError(error.message));
   }, []);
 
-  async function go(path) {
+  async function go(path, body) {
     setError('');
     setBusy(true);
     try {
-      const response = await fetch(path, { method: 'POST' });
+      const response = await fetch(path, { method: 'POST', ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
       window.location.assign(result.url);
@@ -37,7 +40,10 @@ export default function Billing() {
       {membership === 'free' && (
         <>
           <p>You&apos;re on the Free plan (up to two dreams, no reminders).</p>
-          <button type="button" disabled={busy} onClick={() => go('/api/billing/checkout')}>{busy ? 'Redirecting…' : 'Upgrade to Paid'}</button>
+          <label>Plan <select value={plan} onChange={event => setPlan(event.target.value)}>
+            {PLANS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select></label>
+          <button type="button" disabled={busy} onClick={() => go('/api/billing/checkout', { plan })}>{busy ? 'Redirecting…' : 'Upgrade to Paid'}</button>
         </>
       )}
       {membership === 'paid' && (
