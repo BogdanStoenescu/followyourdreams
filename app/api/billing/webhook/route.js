@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { membershipUpdateFromSubscription, getStripeConfig, verifyStripeSignature } from '../../../../lib/stripe.js';
+import { membershipUpdateFromCheckout, membershipUpdateFromSubscription, getStripeConfig, verifyStripeSignature } from '../../../../lib/stripe.js';
 
 export const runtime = 'nodejs';
 
@@ -22,13 +22,25 @@ export async function POST(request) {
   } catch {
     return Response.json({ error: 'Invalid payload' }, { status: 400 });
   }
-  if (!SUBSCRIPTION_EVENTS.has(event.type)) return Response.json({ received: true });
+  const isCheckout = event.type === 'checkout.session.completed';
+  if (!isCheckout && !SUBSCRIPTION_EVENTS.has(event.type)) return Response.json({ received: true });
 
   try {
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (isCheckout) {
+      const lifetime = membershipUpdateFromCheckout(event.data.object);
+      if (lifetime) {
+        const { error } = await admin.from('memberships').update(lifetime.update)
+          .eq('user_id', lifetime.userId).neq('membership', 'admin');
+        if (error) throw error;
+      }
+      return Response.json({ received: true });
+    }
     const subscription = event.data.object;
     const update = membershipUpdateFromSubscription(subscription);
-    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    let query = admin.from('memberships').update(update).neq('membership', 'admin');
+    // Lifetime purchases are never changed by subscription events.
+    let query = admin.from('memberships').update(update).neq('membership', 'admin')
+      .or('subscription_status.is.null,subscription_status.neq.lifetime');
     const userId = subscription.metadata?.user_id;
     query = userId ? query.eq('user_id', userId) : query.eq('stripe_customer_id', update.stripe_customer_id);
     // A late event for an old subscription must not downgrade a newer one.

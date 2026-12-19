@@ -21,3 +21,16 @@ test('maps subscription status to membership', () => {
   assert.equal(membershipUpdateFromSubscription({ ...base, status: 'canceled' }).membership, 'free');
   assert.equal(membershipUpdateFromSubscription({ ...base, status: 'unpaid' }).membership, 'free');
 });
+
+test('resolves configured plans only', async () => {
+  const { resolvePlan, membershipUpdateFromCheckout } = await import('../lib/stripe.js');
+  const env = { STRIPE_PRICE_LIFETIME: 'price_l', STRIPE_PRICE_MONTHLY: 'price_m' };
+  assert.deepEqual(resolvePlan('lifetime', env), { plan: 'lifetime', priceId: 'price_l', mode: 'payment' });
+  assert.equal(resolvePlan('monthly', env).mode, 'subscription');
+  assert.equal(resolvePlan('yearly', env), null);
+  assert.equal(resolvePlan('toString', env), null);
+  const session = { mode: 'payment', payment_status: 'paid', client_reference_id: 'u1', customer: 'cus_1' };
+  assert.equal(membershipUpdateFromCheckout(session).update.subscription_status, 'lifetime');
+  assert.equal(membershipUpdateFromCheckout({ ...session, payment_status: 'unpaid' }), null);
+  assert.equal(membershipUpdateFromCheckout({ ...session, mode: 'subscription' }), null);
+});
