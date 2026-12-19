@@ -18,6 +18,15 @@ export default function Billing() {
     }).catch(error => setError(error.message));
   }, []);
 
+  useEffect(() => {
+    function resetBusy() {
+      setBusy(false);
+    }
+
+    window.addEventListener('pageshow', resetBusy);
+    return () => window.removeEventListener('pageshow', resetBusy);
+  }, []);
+
   async function go(path, body) {
     setError('');
     setBusy(true);

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { getPasswordErrors } from '../lib/password.js';
 import { oneYearAfter } from '../lib/item-domain.js';
 import AccountControls from './account-controls.js';
+import Billing from './account/billing.js';
 import Brand from './brand.js';
 import Dashboard from './dashboard.js';
 import TreeDashboard from './tree-dashboard.js';
@@ -74,6 +75,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
   const [message, setMessage] = useState('');
   const [accountNotice, setAccountNotice] = useState('');
   const [editorMessage, setEditorMessage] = useState('');
+  const [dreamLimitReached, setDreamLimitReached] = useState(false);
   const [form, setForm] = useState({ title: '', description: '', dueDate: '', priority: 'medium', completed: false, skipped: false });
   const [recurrenceEnabled, setRecurrenceEnabled] = useState(false);
   const [recurrenceInterval, setRecurrenceInterval] = useState('1');
@@ -124,6 +126,9 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
 
   const activeParent = items.find(item => item.id === currentId) ?? null;
   const childType = activeParent ? levels[levels.indexOf(activeParent.type) + 1] : 'dream';
+  const isCreatingDream = !editingId && !creatingAction && childType === 'dream';
+  const atFreeDreamLimit = membership === 'free' && items.filter(item => item.type === 'dream').length >= 2;
+  const showDreamUpgrade = isCreatingDream && (dreamLimitReached || atFreeDreamLimit);
   const editingItem = items.find(item => item.id === editingId);
   const editorType = editingId ? editingItem?.type : creatingAction ? 'action' : childType;
   const editorParent = creatingAction ? items.find(item => item.id === actionParentId) : activeParent;
@@ -217,6 +222,7 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
     setCreatingAction(createAction);
     if (createAction) setActionParentId(goals[0]?.id ?? '');
     setEditorMessage('');
+    setDreamLimitReached(false);
     setForm({
       title: item?.title ?? '',
       description: item?.description ?? '',
@@ -282,7 +288,11 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
       dialog.current?.close();
       await refresh();
     } catch (error) {
-      setEditorMessage(error.message);
+      if (!editingId && itemType === 'dream' && error.message === 'Free accounts can have at most two dreams.') {
+        setDreamLimitReached(true);
+      } else {
+        setEditorMessage(error.message);
+      }
     }
   }
 
@@ -592,92 +602,101 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
           </div>
           <button className="secondary" onClick={() => dialog.current?.close()}>Close</button>
         </div>
-        {editorMessage && <p className="alert" role="alert">{editorMessage}</p>}
-        {creatingAction && (goals.length ? (
-          <label>Goal
-            <select required value={actionParentId} onChange={event => setActionParentId(event.target.value)}>
-              <option value="">Choose a goal</option>
-              {goals.map(goal => <option key={goal.id} value={goal.id}>{goal.title}</option>)}
-            </select>
-          </label>
-        ) : <p className="meta">Create a goal on your <Link href="/">dashboard</Link> before adding an action.</p>)}
-        <form onSubmit={saveItem}>
-          <label>Title <input maxLength="200" required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
-          <label>Description <textarea maxLength="5000" rows="3" value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
-          <label>Start date <input type="date" required={editorType !== 'action' || recurrenceEnabled}
-            min={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : editorParent)?.startDate ?? undefined : undefined}
-            max={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : editorParent)?.dueDate ?? undefined : undefined}
-            value={form.startDate ?? ''} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>
-          {editorType === 'action' && (
-            <>
-              <label className="check"><input type="checkbox" checked={recurrenceEnabled} onChange={event => setRecurrenceEnabled(event.target.checked)} /> Recurring action</label>
-              {recurrenceEnabled && (
-                <>
-                  <div className="form-row">
-                    <label>{flexibleTarget ? 'Number of occurrences' : 'Repeat every'} <input type="number" min="1" max="100000" step="1" required value={recurrenceInterval} onChange={event => setRecurrenceInterval(event.target.value)} /></label>
-                    <label>Schedule <select value={recurrenceUnit} onChange={event => setRecurrenceUnit(event.target.value)}><option value="hour">Hours</option><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option><option value="week_target">Times per week (flexible)</option><option value="month_target">Times per month (flexible)</option></select></label>
-                  </div>
-                  <p className="meta">{flexibleTarget ? 'Complete occurrences on any day within each period after the action starts. Partial periods are prorated and rounded up; weeks start Monday.' : 'Occurrences start at midnight on the action start date and continue through the goal due date.'} Timezone: {editingItem?.recurrence?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
-                </>
-              )}
-            </>
-          )}
-          <div className="form-row">
-            {!(editorType === 'action' && recurrenceEnabled) && <div className="due-date-field">
-              <label>Due date <input type="date" required={editorType === 'dream' || (!!editingId && (editorType !== 'action' || !!dueTime || !!reminderDays))} value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} />
-                {!editingId && editorType !== 'dream' && <span className="meta">Leave blank to use the parent&apos;s due date.</span>}
-              </label>
-              <button type="button" className="secondary" onClick={setDueDateOneYearLater}>Set due date one year after start</button>
-            </div>}
-            <label>Priority <select value={form.priority} onChange={event => setForm({ ...form, priority: event.target.value })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-          </div>
-          {editorType === 'action' && (
-            <>
-              {!recurrenceEnabled && (
-                <label>Due time (optional) <input type="time" required={!!reminderDays} value={dueTime} onChange={event => setDueTime(event.target.value)} />
-                  <span className="meta">Timezone: {dueTimezone}</span>
-                </label>
-              )}
-              <label>Email reminder
-                <select value={reminderDays} onChange={event => setReminderDays(event.target.value)}>
-                  <option value="">None</option>
-                  <option value="1" disabled={!canSetReminders || (recurrenceEnabled && flexibleTarget)}>1 day before</option>
-                  <option value="7" disabled={!canSetReminders || (recurrenceEnabled && flexibleTarget)}>1 week before</option>
+        {showDreamUpgrade ? (
+          <section className="dream-upgrade">
+            <p role="status">The Free plan includes up to two dreams. Choose a plan to add another.</p>
+            <Billing />
+          </section>
+        ) : (
+          <>
+            {editorMessage && <p className="alert" role="alert">{editorMessage}</p>}
+            {creatingAction && (goals.length ? (
+              <label>Goal
+                <select required value={actionParentId} onChange={event => setActionParentId(event.target.value)}>
+                  <option value="">Choose a goal</option>
+                  {goals.map(goal => <option key={goal.id} value={goal.id}>{goal.title}</option>)}
                 </select>
               </label>
-              {!canSetReminders && <p className="meta">Reminders are available to paid and admin accounts.{editingItem?.reminderDays ? ' This reminder is paused until your membership is upgraded.' : ''}</p>}
-              {recurrenceEnabled && flexibleTarget && <p className="meta">Reminders are not available for flexible weekly or monthly targets. Select None to save.</p>}
-              {recurrenceEnabled && !flexibleTarget && <p className="meta">A separate email is sent before each pending occurrence.</p>}
-            </>
-          )}
-          {editingId && editorType === 'action' && !recurrenceEnabled &&
-            <label>Status
-              <select value={form.completed ? 'done' : form.skipped ? 'not done' : 'active'}
-                onChange={event => setForm({ ...form, completed: event.target.value === 'done', skipped: event.target.value === 'not done' })}>
-                <option value="active">Active</option><option value="done">Done</option><option value="not done">Not done</option>
-              </select>
-            </label>}
-          <button disabled={creatingAction && !actionParentId}>Save details</button>
-        </form>
-        {editingItem?.recurrence && (
-          <section className="editor-section">
-            <h3>Occurrences</h3>
-            <p>Set the status of each occurrence separately. Dates and times are shown in {editingItem.recurrence.timezone}.</p>
-            <div className="occurrence-list">
-              {editingItem.occurrences.map(occurrence => (
-                <label key={occurrence.id}>
-                  <span>{occurrenceLabel(occurrence, editingItem.recurrence)}</span>
-                  <select value={occurrence.completed ? 'done' : occurrence.skipped ? 'not done' : 'active'}
-                    disabled={occurrenceSaving || (!occurrence.completed && !occurrence.skipped && occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now)}
-                    onChange={event => setOccurrenceStatus(editingItem.id, occurrence.id, event.target.value, true)}>
+            ) : <p className="meta">Create a goal on your <Link href="/">dashboard</Link> before adding an action.</p>)}
+            <form onSubmit={saveItem}>
+              <label>Title <input maxLength="200" required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
+              <label>Description <textarea maxLength="5000" rows="3" value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
+              <label>Start date <input type="date" required={editorType !== 'action' || recurrenceEnabled}
+                min={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : editorParent)?.startDate ?? undefined : undefined}
+                max={editorType === 'action' && recurrenceEnabled ? (editingItem ? items.find(item => item.id === editingItem.parentId) : editorParent)?.dueDate ?? undefined : undefined}
+                value={form.startDate ?? ''} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>
+              {editorType === 'action' && (
+                <>
+                  <label className="check"><input type="checkbox" checked={recurrenceEnabled} onChange={event => setRecurrenceEnabled(event.target.checked)} /> Recurring action</label>
+                  {recurrenceEnabled && (
+                    <>
+                      <div className="form-row">
+                        <label>{flexibleTarget ? 'Number of occurrences' : 'Repeat every'} <input type="number" min="1" max="100000" step="1" required value={recurrenceInterval} onChange={event => setRecurrenceInterval(event.target.value)} /></label>
+                        <label>Schedule <select value={recurrenceUnit} onChange={event => setRecurrenceUnit(event.target.value)}><option value="hour">Hours</option><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option><option value="week_target">Times per week (flexible)</option><option value="month_target">Times per month (flexible)</option></select></label>
+                      </div>
+                      <p className="meta">{flexibleTarget ? 'Complete occurrences on any day within each period after the action starts. Partial periods are prorated and rounded up; weeks start Monday.' : 'Occurrences start at midnight on the action start date and continue through the goal due date.'} Timezone: {editingItem?.recurrence?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
+                    </>
+                  )}
+                </>
+              )}
+              <div className="form-row">
+                {!(editorType === 'action' && recurrenceEnabled) && <div className="due-date-field">
+                  <label>Due date <input type="date" required={editorType === 'dream' || (!!editingId && (editorType !== 'action' || !!dueTime || !!reminderDays))} value={form.dueDate} onChange={event => setForm({ ...form, dueDate: event.target.value })} />
+                    {!editingId && editorType !== 'dream' && <span className="meta">Leave blank to use the parent&apos;s due date.</span>}
+                  </label>
+                  <button type="button" className="secondary" onClick={setDueDateOneYearLater}>Set due date one year after start</button>
+                </div>}
+                <label>Priority <select value={form.priority} onChange={event => setForm({ ...form, priority: event.target.value })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+              </div>
+              {editorType === 'action' && (
+                <>
+                  {!recurrenceEnabled && (
+                    <label>Due time (optional) <input type="time" required={!!reminderDays} value={dueTime} onChange={event => setDueTime(event.target.value)} />
+                      <span className="meta">Timezone: {dueTimezone}</span>
+                    </label>
+                  )}
+                  <label>Email reminder
+                    <select value={reminderDays} onChange={event => setReminderDays(event.target.value)}>
+                      <option value="">None</option>
+                      <option value="1" disabled={!canSetReminders || (recurrenceEnabled && flexibleTarget)}>1 day before</option>
+                      <option value="7" disabled={!canSetReminders || (recurrenceEnabled && flexibleTarget)}>1 week before</option>
+                    </select>
+                  </label>
+                  {!canSetReminders && <p className="meta">Reminders are available to paid and admin accounts.{editingItem?.reminderDays ? ' This reminder is paused until your membership is upgraded.' : ''}</p>}
+                  {recurrenceEnabled && flexibleTarget && <p className="meta">Reminders are not available for flexible weekly or monthly targets. Select None to save.</p>}
+                  {recurrenceEnabled && !flexibleTarget && <p className="meta">A separate email is sent before each pending occurrence.</p>}
+                </>
+              )}
+              {editingId && editorType === 'action' && !recurrenceEnabled &&
+                <label>Status
+                  <select value={form.completed ? 'done' : form.skipped ? 'not done' : 'active'}
+                    onChange={event => setForm({ ...form, completed: event.target.value === 'done', skipped: event.target.value === 'not done' })}>
                     <option value="active">Active</option><option value="done">Done</option><option value="not done">Not done</option>
                   </select>
-                </label>
-              ))}
-            </div>
-          </section>
+                </label>}
+              <button disabled={creatingAction && !actionParentId}>Save details</button>
+            </form>
+            {editingItem?.recurrence && (
+              <section className="editor-section">
+                <h3>Occurrences</h3>
+                <p>Set the status of each occurrence separately. Dates and times are shown in {editingItem.recurrence.timezone}.</p>
+                <div className="occurrence-list">
+                  {editingItem.occurrences.map(occurrence => (
+                    <label key={occurrence.id}>
+                      <span>{occurrenceLabel(occurrence, editingItem.recurrence)}</span>
+                      <select value={occurrence.completed ? 'done' : occurrence.skipped ? 'not done' : 'active'}
+                        disabled={occurrenceSaving || (!occurrence.completed && !occurrence.skipped && occurrence.availableAt && new Date(occurrence.availableAt).getTime() > now)}
+                        onChange={event => setOccurrenceStatus(editingItem.id, occurrence.id, event.target.value, true)}>
+                        <option value="active">Active</option><option value="done">Done</option><option value="not done">Not done</option>
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              </section>
+            )}
+            {editingId && <button className="danger" onClick={deleteItem}>Delete item</button>}
+          </>
         )}
-        {editingId && <button className="danger" onClick={deleteItem}>Delete item</button>}
       </dialog>
     </>
   );
