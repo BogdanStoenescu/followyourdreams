@@ -12,6 +12,13 @@ h2 { margin: .3rem 0; font-size: 2rem; }
 h3 { margin: .8rem 0; }
 p { line-height: 1.5; color: #586a70; }
 main { max-width: 1100px; margin: auto; padding: 3rem 5vw; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 1.5rem 5vw; border-top: 1px solid #dfe8e4; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+.site-footer a, .public-page a { color: #236a59; }
+.public-page { max-width: 760px; }
+.public-page h3 { margin-top: 1.8rem; }
+.public-page li { margin-bottom: .5rem; line-height: 1.5; color: #586a70; }
+.public-page textarea { min-height: 10rem; }
 button { font: inherit; border: 0; border-radius: .6rem; padding: .7rem 1rem; color: #fff; background: #236a59; cursor: pointer; }
 button:hover { background: #194f42; }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #78b9a2; outline-offset: 2px; }

@@ -44,6 +44,17 @@ instead of the workspace.
 Run the unit tests with `npm test` and create a production build with
 `npm run build`.
 
+## Support and legal pages
+
+The public pages are `/support`, `/privacy-policy`, and `/terms-of-service`.
+The support form sends messages to `support@dreamsdojo.com` using Resend.
+Set the server-only `RESEND_API_KEY` and `REMINDER_FROM_EMAIL` to a Resend API
+key and a sender on a verified domain, as for email reminders below. Without
+them the form reports an error and visitors can email support directly.
+Configure platform-level rate limiting for `/api/support` before deployment
+to limit automated submissions and email costs. Review the policy and terms
+against the actual deployment and applicable legal requirements before use.
+
 Signed-in users can view their email address, verification status and date
 joined under **Account → Account info**. They can also change their password
 there by entering the current password and confirming the new one; the same
