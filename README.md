@@ -217,6 +217,11 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 - The separate **Tree view** shows all dreams in an indented hierarchy, with
   branches initially collapsed. Select an item with children to expand or
   collapse its branch, or select **Open** to view and edit that item.
+- The **Goal progress** page lists every goal with its calculated completion
+  percentage and existing status. Its action-status breakdown counts each
+  one-time action and each recurring occurrence, including future occurrences,
+  as active, done or not done. This can differ from goal progress, which
+  weights actions equally. **Not done** does not change a goal's derived status.
 - The **Actions** dashboard shows one-time actions due on the selected day or
   week and recurring occurrences scheduled in that period. Change their
   statuses directly, including reopening completed or skipped actions. Weeks

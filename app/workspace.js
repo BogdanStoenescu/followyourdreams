@@ -11,6 +11,7 @@ import Brand from './brand.js';
 import Dashboard from './dashboard.js';
 import TreeDashboard from './tree-dashboard.js';
 import ActionsDashboard from './actions-dashboard.js';
+import GoalsProgressDashboard from './goals-progress-dashboard.js';
 
 const levels = ['dream', 'objective', 'goal', 'action'];
 const plural = { dream: 'Dreams', objective: 'Objectives', goal: 'Goals', action: 'Actions' };
@@ -58,7 +59,7 @@ async function request(path, options = {}) {
   return result;
 }
 
-export default function Workspace({ initialDreamId = null, initialItemId = null, treeView = false, actionsView = false, category = null }) {
+export default function Workspace({ initialDreamId = null, initialItemId = null, treeView = false, actionsView = false, goalsProgressView = false, category = null }) {
   const router = useRouter();
   const [items, setItems] = useState([]);
   const [membership, setMembership] = useState(null);
@@ -401,8 +402,9 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
         {authState === 'signed-in' && (
           <div className="workspace-header-actions">
             <nav className="workspace-navigation" aria-label="Dashboard views">
-              <Link href="/" aria-current={!treeView && !actionsView && !initialDreamId && !initialItemId && !category ? 'page' : undefined}>Home</Link>
+              <Link href="/" aria-current={!treeView && !actionsView && !goalsProgressView && !initialDreamId && !initialItemId && !category ? 'page' : undefined}>Home</Link>
               <Link href="/actions" aria-current={actionsView ? 'page' : undefined}>Actions</Link>
+              <Link href="/goals-progress" aria-current={goalsProgressView ? 'page' : undefined}>Goal progress</Link>
               <Link href="/tree" aria-current={treeView ? 'page' : undefined}>Tree view</Link>
             </nav>
             <AccountControls request={request} onSignOut={signOut} onDeleted={accountDeleted} />
@@ -474,6 +476,8 @@ export default function Workspace({ initialDreamId = null, initialItemId = null,
               </video>
             </div>
           </section>
+        ) : goalsProgressView ? (
+          <GoalsProgressDashboard items={items} />
         ) : actionsView ? (
           <ActionsDashboard items={items} saving={occurrenceSaving} error={occurrenceError} now={now}
             occurrenceLabel={occurrenceLabel} onOccurrenceStatus={setOccurrenceStatus} onActionStatus={setActionStatus}
