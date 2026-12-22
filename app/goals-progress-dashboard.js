@@ -16,7 +16,7 @@ export default function GoalsProgressDashboard({ items }) {
           <p className="eyebrow">Your goals</p>
           <h2>Goal progress</h2>
           <p>Track each goal's completed percentage and current status.</p>
-          <p className="meta">The action breakdown counts each one-time action and each recurring occurrence, including future occurrences. It may differ from goal progress, which weights actions equally.</p>
+          <p className="meta">Goal progress and the action breakdown count each one-time action and each recurring occurrence, including future occurrences.</p>
         </div>
       </div>
       {goals.length ? (

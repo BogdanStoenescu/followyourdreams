@@ -220,8 +220,7 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 - The **Goal progress** page lists every goal with its calculated completion
   percentage and existing status. Its action-status breakdown counts each
   one-time action and each recurring occurrence, including future occurrences,
-  as active, done or not done. This can differ from goal progress, which
-  weights actions equally. **Not done** does not change a goal's derived status.
+  as active, done or not done. **Not done** does not change a goal's derived status.
 - The **Actions** dashboard shows one-time actions due on the selected day or
   week and recurring occurrences scheduled in that period. Change their
   statuses directly, including reopening completed or skipped actions. Weeks
@@ -237,9 +236,12 @@ contain the old, now-unused `APP_USERNAME` and `APP_PASSWORD` settings.
 - Only actions are marked directly. One-time actions and individual recurring
   occurrences can be marked **Not done** when skipped, and reopened later. A
   skipped action or occurrence contributes 0% and receives no reminder.
-  Progress is the average of immediate children's progress. A one-time action contributes 0% or 100%; a recurring
-  action contributes its completed occurrence percentage. Children are equally
-  weighted at each level, not globally weighted by action count.
+  A goal's progress is the percentage of its one-time actions and recurring
+  occurrences that are done, counting each equally and including future
+  occurrences. A recurring action without occurrences contributes no count; a
+  goal with no counted actions or occurrences is 0%. A recurring action's own
+  progress is the percentage of its occurrences that are done. Objective and
+  dream progress remain the average of their immediate children's progress.
 - A dream, objective or goal without children is **Draft**. An action is
   **Done** when completed, or when all its recurring occurrences are completed.
   A recurring action is **Not done** when all occurrences are resolved and at
