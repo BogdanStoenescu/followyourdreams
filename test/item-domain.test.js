@@ -156,7 +156,7 @@ test('not-done actions and occurrences are resolved without adding progress', ()
   assert.equal(result[2].status, 'not done');
   assert.equal(result[2].progress, 50);
   assert.equal(result[0].status, 'active');
-  assert.equal(result[0].progress, 25);
+  assert.equal(result[0].progress, 100 / 3);
   result = computeItems(rows, occurrences.map(entry => ({ ...entry, skipped: false })));
   assert.equal(result[2].status, 'active');
   result = computeItems(rows.map(row => ({ ...row, skipped: false })), occurrences);
@@ -193,4 +193,36 @@ test('computes recurring action completion from individual occurrences', () => {
   items = computeItems(rows, occurrences.map(entry => ({ ...entry, completed: true })));
   assert.equal(items[1].status, 'done');
   assert.equal(items[0].status, 'done');
+});
+
+test('weights a goal by each one-time action and occurrence across its full schedule', () => {
+  const rows = [
+    item('dream', 'dream'),
+    item('objective', 'objective', 'dream'),
+    item('goal', 'goal', 'objective'),
+    item('one-time', 'action', 'goal', true),
+    { ...item('recurring', 'action', 'goal'), recurrence_interval: 2, recurrence_unit: 'week_target', recurrence_timezone: 'UTC' }
+  ];
+  const occurrences = Array.from({ length: 63 }, (_, index) => ({
+    id: `occurrence-${index}`, item_id: 'recurring',
+    completed: index < 7, skipped: index === 7
+  }));
+  const items = computeItems(rows, occurrences);
+  assert.equal(items.find(entry => entry.id === 'recurring').progress, 100 * 7 / 63);
+  for (const id of ['goal', 'objective', 'dream']) {
+    assert.equal(items.find(entry => entry.id === id).progress, 12.5);
+    assert.equal(items.find(entry => entry.id === id).status, 'active');
+  }
+});
+
+test('does not count a recurring action with no occurrences toward goal progress', () => {
+  const rows = [
+    item('goal', 'goal'),
+    item('one-time', 'action', 'goal', true),
+    { ...item('recurring', 'action', 'goal'), recurrence_interval: 1, recurrence_unit: 'day', recurrence_timezone: 'UTC' }
+  ];
+  const items = computeItems(rows);
+  assert.equal(items[0].progress, 100);
+  assert.equal(items[0].status, 'active');
+  assert.equal(computeItems([rows[0], rows[2]])[0].progress, 0);
 });
