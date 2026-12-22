@@ -31,8 +31,8 @@ export default function ThemeToggle() {
   }
 
   return (
-    <button className="theme-toggle" type="button" onClick={toggleTheme} aria-pressed={dark}>
-      Dark theme
+    <button className="theme-toggle" type="button" onClick={toggleTheme}>
+      {dark ? 'Light Theme' : 'Dark Theme'}
     </button>
   );
 }

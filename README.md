@@ -44,7 +44,7 @@ instead of the workspace.
 Run the unit tests with `npm test` and create a production build with
 `npm run build`.
 
-Use **Dark theme** at the top of any page to switch between light and dark
+Use the theme button at the top of any page to switch between light and dark
 appearance. The choice is saved in the current browser.
 
 ## Support and legal pages
