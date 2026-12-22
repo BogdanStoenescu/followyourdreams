@@ -199,6 +199,7 @@ dialog::backdrop { background: #10251c88; }
 [data-theme="dark"] .dashboard-stat, [data-theme="dark"] .action-row,
 [data-theme="dark"] .tree-list, [data-theme="dark"] .account-menu-panel,
 [data-theme="dark"] dialog { color: #e5eeea; background: #1c2b28; border-color: #40564d; }
+[data-theme="dark"] header { background: #284c3c; }
 [data-theme="dark"] .site-footer, [data-theme="dark"] .children-section,
 [data-theme="dark"] .editor-section, [data-theme="dark"] .account-info-card dl > div,
 [data-theme="dark"] .account-menu-extra, [data-theme="dark"] .tree-list ul ul,
@@ -219,6 +220,7 @@ dialog::backdrop { background: #10251c88; }
 [data-theme="dark"] .workspace-navigation a:hover, [data-theme="dark"] .workspace-navigation a[aria-current="page"],
 [data-theme="dark"] .account-menu-panel button:hover, [data-theme="dark"] .account-menu-panel a:hover,
 [data-theme="dark"] button.tree-node-content:hover { color: #e5eeea; background: #304940; }
+[data-theme="dark"] header .workspace-navigation a:hover, [data-theme="dark"] header .workspace-navigation a[aria-current="page"] { background: #1c382c; }
 [data-theme="dark"] button.secondary, [data-theme="dark"] button.account-menu-trigger { color: #d2e8de; background: #304940; border-color: #506b60; }
 [data-theme="dark"] button.secondary:hover, [data-theme="dark"] button.account-menu-trigger:hover,
 [data-theme="dark"] button.account-menu-trigger[aria-expanded="true"] { background: #405e52; }
