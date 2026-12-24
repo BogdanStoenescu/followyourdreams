@@ -39,7 +39,7 @@ export default function ActionsDashboard({ items, saving, error, now, occurrence
         <button type="button" className={showDone ? '' : 'secondary'} aria-pressed={showDone} onClick={() => setShowDone(!showDone)}>{showDone ? 'Hide done' : 'Show done'}</button>
         <button type="button" className={showNotDone ? '' : 'secondary'} aria-pressed={showNotDone} onClick={() => setShowNotDone(!showNotDone)}>{showNotDone ? 'Hide not done' : 'Show not done'}</button>
       </div>
-      <p className="meta">Showing all active actions up to {date}. Recurring dates use the action&apos;s saved timezone, and flexible targets belong to their entire period.</p>
+      <p className="meta">Showing active actions started or due by {date}. Recurring dates use the action&apos;s saved timezone, and flexible targets belong to their entire period. One-time actions without a start date appear on their due date.</p>
       {error && <p className="alert" role="alert">{error.message}</p>}
       {date && (entries.length ? (
         <div className="action-list">
@@ -68,7 +68,7 @@ export default function ActionsDashboard({ items, saving, error, now, occurrence
             );
           })}
         </div>
-      ) : <p className="empty">No actions up to this date.</p>)}
+      ) : <p className="empty">No actions started or due by this date.</p>)}
     </section>
   );
 }

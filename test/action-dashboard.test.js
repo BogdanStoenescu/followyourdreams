@@ -79,3 +79,23 @@ test('actionsUpTo includes everything on or before the date', async () => {
   ];
   assert.deepEqual(actionsUpTo(items, '2026-12-10').map(e => e.item.id), ['a', 'b']);
 });
+
+test('actionsUpTo includes one-time actions from their start date without duplicating overdue actions', async () => {
+  const { actionsUpTo } = await import('../lib/action-dashboard.js');
+  const items = [
+    { id: 'goal', type: 'goal', dueDate: '2027-07-01' },
+    { id: 'recurring', type: 'action', parentId: 'goal', title: 'Recurring',
+      recurrence: { unit: 'day', timezone: 'UTC' }, occurrences: [
+        { id: 'occurrence', scheduledAt: '2026-12-24T00:00:00Z' }
+      ] },
+    { id: 'extra', type: 'action', parentId: 'goal', title: 'Extra', startDate: '2026-12-24', dueDate: '2026-12-27' },
+    { id: 'later', type: 'action', title: 'Later', startDate: '2026-12-25', dueDate: '2026-12-27' },
+    { id: 'no-start', type: 'action', title: 'No start', dueDate: '2026-12-27' },
+    { id: 'no-due', type: 'action', title: 'No due', startDate: '2026-12-01', dueDate: null }
+  ];
+  assert.deepEqual(actionsUpTo(items, '2026-12-23'), []);
+  assert.deepEqual(actionsUpTo(items, '2026-12-24').map(e => e.occurrence?.id ?? e.item.id), ['occurrence', 'extra']);
+  const due = actionsUpTo(items, '2026-12-27').map(e => e.occurrence?.id ?? e.item.id);
+  assert.deepEqual(due, ['occurrence', 'extra', 'later', 'no-start']);
+  assert.deepEqual(actionsUpTo(items, '2026-12-28').map(e => e.occurrence?.id ?? e.item.id), due);
+});
